@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>就业数据仪表盘（2022-2025）</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36CFC9',
+                        warning: '#FF7D00',
+                        danger: '#F53F3F',
+                        success: '#00B42A',
+                        dark: '#1D2129',
+                        'tech-bg': '#0F172A',
+                        'tech-border': '#1E40AF',
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'sans-serif'],
+                    },
+                },
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .dashboard-card {
+                @apply bg-tech-bg border border-tech-border rounded-xl shadow-lg shadow-primary/10 overflow-hidden transition-all duration-300 hover:shadow-primary/20;
+            }
+            .card-header {
+                @apply px-4 py-3 bg-primary/10 border-b border-tech-border flex justify-between items-center;
+            }
+            .chart-container {
+                @apply w-full h-full relative;
+            }
+            .control-btn {
+                @apply px-2 py-1 text-xs rounded-md hover:bg-primary/20 transition-colors duration-200;
+            }
+            .slider-track {
+                @apply h-1 bg-primary/20 rounded-full;
+            }
+            .slider-thumb {
+                @apply w-3 h-3 bg-primary rounded-full cursor-pointer;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-tech-bg text-white font-inter min-h-screen">
+<header class="border-b border-tech-border p-4 mb-6">
+    <div class="container mx-auto flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h1 class="text-xl md:text-2xl font-bold text-primary flex items-center">
+                <i class="fa fa-dashboard mr-3"></i>就业数据动态可视化仪表盘（2022-2025）
+            </h1>
+            <p class="text-gray-400 text-sm mt-1">数据出处:国家数据|实时更新：<span id="updateTime"></span></p>
+        </div>
+
+        <div class="flex flex-wrap gap-4 w-full md:w-auto">
+            <div class="flex items-center gap-2">
+                <label class="text-sm text-gray-300">年份筛选：</label>
+                <select id="yearFilter" class="bg-tech-bg border border-tech-border rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-primary">
+                    <option value="all">全部年份（2022-2025）</option>
+                    <option value="2022">2022年</option>
+                    <option value="2023">2023年</option>
+                    <option value="2024">2024年</option>
+                    <option value="2025">2025年（截至11月）</option>
+                </select>
+            </div>
+            <div class="flex items-center gap-2">
+                <label class="text-sm text-gray-300">重点指标：</label>
+                <select id="indicatorFilter" class="bg-tech-bg border border-tech-border rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-primary">
+                    <option value="unemployment">失业率相关</option>
+                    <option value="employment">就业人数相关</option>
+                    <option value="workhours">工作时间相关</option>
+                </select>
+            </div>
+
+            <button id="refreshBtn" class="flex items-center gap-1 bg-primary/10 border border-primary/30 rounded-md px-3 py-1 text-sm hover:bg-primary/20 transition-colors">
+                <i class="fa fa-refresh"></i> 刷新数据
+            </button>
+        </div>
+    </div>
+
+    <div class="container mx-auto mt-4">
+        <div class="flex justify-between items-center mb-2">
+            <label class="text-sm text-gray-300">时间范围：</label>
+            <span id="timeRangeText" class="text-xs text-gray-400">2022年1月 - 2025年11月</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="46" value="46" step="1" class="w-full accent-primary">
+        <div class="flex justify-between text-xs text-gray-500 mt-1">
+            <span>2022-01</span>
+            <span>2023-01</span>
+            <span>2024-01</span>
+            <span>2025-01</span>
+            <span>2025-11</span>
+        </div>
+    </div>
+</header>
+
+<main class="container mx-auto px-4 pb-8">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="dashboard-card lg:col-span-1 row-span-2">
+            <div class="card-header">
+                <h2 class="text-sm font-medium text-white">多指标综合对比（雷达图）</h2>
+                <div class="flex gap-1">
+                    <button class="control-btn js-fullscreen-trigger" data-chart="radar" title="全屏查看"><i class="fa fa-expand"></i></button>
+                </div>
+            </div>
+            <div class="p-4 h-[300px]">
+                <div class="chart-container">
+                    <canvas id="multiIndicatorRadar"></canvas>
+                </div>
+            </div>
+            <div class="px-4 py-2 bg-tech-bg/50 border-t border-tech-border/50 flex flex-wrap gap-2">
+                <label class="text-xs text-gray-400 w-full">选择对比月份：</label>
+                <button class="radarMonthBtn control-btn bg-primary/20 text-primary" data-month="2025-11">2025-11</button>
+                <button class="radarMonthBtn control-btn" data-month="2025-06">2025-06</button>
+                <button class="radarMonthBtn control-btn" data-month="2024-11">2024-11</button>
+                <button class="radarMonthBtn control-btn" data-month="2023-11">2023-11</button>
+            </div>
+        </div>
+        <div class="dashboard-card lg:col-span-2 row-span-1">
+            <div class="card-header">
+                <h2 class="text-sm font-medium text-white">月度失业率热力图（数据密度）</h2>
+                <div class="flex gap-1">
+                    <button class="control-btn js-fullscreen-trigger" data-chart="heatmap" title="全屏查看"><i class="fa fa-expand"></i></button>
+                </div>
+            </div>
+            <div class="p-4 h-[220px]">
+                <div class="chart-container">
+                    <canvas id="unemploymentHeatmap"></canvas>
+                </div>
+            </div>
+            <div class="px-4 py-2 bg-tech-bg/50 border-t border-tech-border/50 flex items-center gap-4">
+                <label class="text-xs text-gray-400">失业率区间：</label>
+                <div class="flex items-center gap-1">
+                    <span class="w-4 h-4 bg-green-500/30 rounded-sm"></span>
+                    <span class="text-xs text-gray-400">4.5%-5.0%</span>
+                </div>
+                <div class="flex items-center gap-1">
+                    <span class="w-4 h-4 bg-yellow-500/30 rounded-sm"></span>
+                    <span class="text-xs text-gray-400">5.0%-5.5%</span>
+                </div>
+                <div class="flex items-center gap-1">
+                    <span class="w-4 h-4 bg-orange-500/30 rounded-sm"></span>
+                    <span class="text-xs text-gray-400">5.5%-6.0%</span>
+                </div>
+                <div class="flex items-center gap-1">
+                    <span class="w-4 h-4 bg-red-500/30 rounded-sm"></span>
+                    <span class="text-xs text-gray-400">>6.0%</span>
+                </div>
+            </div>
+        </div>
+        <div class="dashboard-card lg:col-span-2 row-span-1">
+            <div class="card-header">
+                <h2 class="text-sm font-medium text-white">就业人数vs失业率散点图（相关性）</h2>
+                <div class="flex gap-1">
+                    <button class="control-btn js-fullscreen-trigger" data-chart="scatter" title="全屏查看"><i class="fa fa-expand"></i></button>
+                </div>
+            </div>
+            <div class="p-4 h-[220px]">
+                <div class="chart-container">
+                    <canvas id="employmentScatter"></canvas>
+                </div>
+            </div>
+            <div class="px-4 py-2 bg-tech-bg/50 border-t border-tech-border/50 flex items-center gap-3">
+                <label class="text-xs text-gray-400">显示趋势线：</label>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="showTrendline" class="sr-only peer" checked>
+                    <div class="w-8 h-4 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-primary"></div>
+                </label>
+                <span id="correlationText" class="text-xs text-primary">相关系数：-0.68（强负相关）</span>
+            </div>
+        </div>
+
+        <div class="dashboard-card lg:col-span-1 row-span-1">
+            <div class="card-header">
+                <h2 class="text-sm font-medium text-white">全国失业率动态趋势（带预测）</h2>
+                <div class="flex gap-1">
+                    <button class="control-btn js-fullscreen-trigger" data-chart="line" title="全屏查看"><i class="fa fa-expand"></i></button>
+                </div>
+            </div>
+            <div class="p-4 h-[220px]">
+                <div class="chart-container">
+                    <canvas id="unemploymentLine"></canvas>
+                </div>
+            </div>
+            <div class="px-4 py-2 bg-tech-bg/50 border-t border-tech-border/50 flex items-center gap-3">
+                <label class="text-xs text-gray-400">预测未来：</label>
+                <select id="forecastMonths" class="bg-tech-bg border border-tech-border rounded-md px-2 py-0.5 text-xs focus:outline-none focus:ring-1 focus:ring-primary">
+                    <option value="0">不预测</option>
+                    <option value="3">3个月</option>
+                    <option value="6">6个月</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="dashboard-card lg:col-span-2 row-span-1">
+            <div class="card-header">
+                <h2 class="text-sm font-medium text-white">就业人数结构堆积图（分年龄段）</h2>
+                <div class="flex gap-1">
+                    <button class="control-btn js-fullscreen-trigger" data-chart="area" title="全屏查看"><i class="fa fa-expand"></i></button>
+                </div>
+            </div>
+            <div class="p-4 h-[220px]">
+                <div class="chart-container">
+                    <canvas id="employmentArea"></canvas>
+                </div>
+            </div>
+            <div class="px-4 py-2 bg-tech-bg/50 border-t border-tech-border/50 flex flex-wrap gap-2">
+                <label class="text-xs text-gray-400 w-full">显示/隐藏：</label>
+                <button class="areaLegendBtn control-btn bg-primary/20 text-primary" data-series="16-24岁">16-24岁</button>
+                <button class="areaLegendBtn control-btn" data-series="25-34岁">25-34岁</button>
+                <button class="areaLegendBtn control-btn" data-series="35-59岁">35-59岁</button>
+                <button class="areaLegendBtn control-btn" data-series="60岁以上">60岁以上</button>
+            </div>
+        </div>
+        <div class="dashboard-card lg:col-span-1 row-span-1">
+            <div class="card-header">
+                <h2 class="text-sm font-medium text-white">季度失业率极坐标图</h2>
+                <div class="flex gap-1">
+                    <button class="control-btn js-fullscreen-trigger" data-chart="polar" title="全屏查看"><i class="fa fa-expand"></i></button>
+                </div>
+            </div>
+            <div class="p-4 h-[220px]">
+                <div class="chart-container">
+                    <canvas id="quarterlyPolar"></canvas>
+                </div>
+            </div>
+            <div class="px-4 py-2 bg-tech-bg/50 border-t border-tech-border/50 flex flex-wrap gap-2">
+                <label class="text-xs text-gray-400 w-full">选择年份：</label>
+                <button class="polarYearBtn control-btn bg-primary/20 text-primary" data-year="2025">2025</button>
+                <button class="polarYearBtn control-btn" data-year="2024">2024</button>
+                <button class="polarYearBtn control-btn" data-year="2023">2023</button>
+                <button class="polarYearBtn control-btn" data-year="2022">2022</button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div id="fullscreenModal" class="fixed inset-0 bg-tech-bg/95 z-50 hidden flex-col items-center justify-center p-4">
+    <div class="w-full max-w-4xl dashboard-card">
+        <div class="card-header">
+            <h2 class="text-base font-medium text-white" id="fullscreenTitle">图表全屏查看</h2>
+            <div class="flex gap-1">
+                <button class="control-btn" id="closeFullscreen" title="关闭全屏"><i class="fa fa-times"></i></button>
+            </div>
+        </div>
+        <div class="p-6 h-[60vh]">
+            <div class="chart-container">
+                <canvas id="fullscreenCanvas"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const CONFIG = {
+        chart: {
+            tooltip: {
+                backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                borderColor: 'rgba(22, 93, 255, 0.5)',
+                borderWidth: 1,
+                titleColor: '#fff',
+                bodyColor: '#cbd5e1',
+                padding: 8
+            },
+            scales: {
+                gridColor: 'rgba(255, 255, 255, 0.1)',
+                tickColor: 'rgba(255, 255, 255, 0.5)',
+                titleColor: '#cbd5e1',
+                tickFontSize: 9,
+                titleFontSize: 10
+            },
+            animation: {
+                duration: 1500,
+                easing: 'easeOutQuart'
+            },
+            datalabels: {
+                color: '#fff',
+                font: {
+                    size: 8,
+                    weight: 'bold'
+                },
+                padding: 2,
+                anchor: 'end',
+                align: 'end'
+            }
+        },
+        dataRange: {
+            unemployment: { min: 4.5, max: 6.5 },
+            bigCityUnemployment: { min: 4.5, max: 7.0 },
+            youthUnemployment: { min: 10, max: 20 },
+            totalEmployment: { min: 75000, max: 85000 },
+            workHours: { min: 45, max: 50 }
+        },
+        heatmapColorMap: [
+            { threshold: 5.0, color: 'rgba(34, 197, 94, 0.6)', borderColor: 'rgba(34, 197, 94, 1)' },
+            { threshold: 5.5, color: 'rgba(234, 179, 8, 0.6)', borderColor: 'rgba(234, 179, 8, 1)' },
+            { threshold: 6.0, color: 'rgba(249, 115, 22, 0.6)', borderColor: 'rgba(249, 115, 22, 1)' },
+            { threshold: Infinity, color: 'rgba(239, 68, 68, 0.6)', borderColor: 'rgba(239, 68, 68, 1)' }
+        ]
+    };
+
+    const appState = {
+        rawData: [],
+        filteredData: [],
+        chartInstances: {},
+        currentFullscreenChart: null,
+        correlationCache: null
+    };
+
+    function getQuarter(dateStr) {
+        if (!dateStr) return '';
+        const month = parseInt(dateStr.split('-')[1], 10);
+        if (month <= 3) return 'Q1';
+        if (month <= 6) return 'Q2';
+        if (month <= 9) return 'Q3';
+        return 'Q4';
+    }
+
+    function updateCurrentTime() {
+        const now = new Date();
+        const timeStr = now.toLocaleString('zh-CN', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+        });
+        document.getElementById('updateTime').textContent = timeStr;
+    }
+    function normalizeValue(value, min, max) {
+        if (max === min) return 50; // 避免除零
+        return ((value - min) / (max - min) * 100).toFixed(2) * 1;
+    }
+    function calculateCorrelation(xData, yData) {
+        if (xData.length !== yData.length || xData.length === 0) return 0;
+
+        const n = xData.length;
+        const sumX = xData.reduce((a, b) => a + b, 0);
+        const sumY = yData.reduce((a, b) => a + b, 0);
+        const sumXY = xData.reduce((a, b, i) => a + b * yData[i], 0);
+        const sumX2 = xData.reduce((a, b) => a + b * b, 0);
+        const sumY2 = yData.reduce((a, b) => a + b * b, 0);
+
+        const numerator = n * sumXY - sumX * sumY;
+        const denominator = Math.sqrt((n * sumX2 - sumX * sumX) * (n * sumY2 - sumY * sumY));
+
+        return denominator === 0 ? 0 : (numerator / denominator).toFixed(2) * 1;
+    }
+
+    function generateTrendline(scatterData) {
+        const xData = scatterData.map(d => d.x);
+        const yData = scatterData.map(d => d.y);
+        const n = xData.length;
+
+        if (n < 2) return [];
+
+        const sumX = xData.reduce((a, b) => a + b, 0);
+        const sumY = yData.reduce((a, b) => a + b, 0);
+        const sumXY = xData.reduce((a, b, i) => a + b * yData[i], 0);
+        const sumX2 = xData.reduce((a, b) => a + b * b, 0);
+
+        const b = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+        const a = (sumY - b * sumX) / n;
+
+        const minX = Math.min(...xData);
+        const maxX = Math.max(...xData);
+        return [
+            { x: minX, y: (a + b * minX).toFixed(2) * 1 },
+            { x: maxX, y: (a + b * maxX).toFixed(2) * 1 }
+        ];
+    }
+
+    function debounce(fn, delay = 300) {
+        let timer = null;
+        return (...args) => {
+            clearTimeout(timer);
+            timer = setTimeout(() => fn.apply(this, args), delay);
+        };
+    }
+
+
+    function generateMockData() {
+        const startYear = 2022;
+        const endYear = 2025;
+        const endMonth = 11;
+        const mockData = [];
+
+        try {
+            for (let year = startYear; year <= endYear; year++) {
+                const maxMonth = year === endYear ? endMonth : 12;
+                for (let month = 1; month <= maxMonth; month++) {
+                    const dateStr = `${year}-${month.toString().padStart(2, '0')}`;
+                    const monthOffset = (year - 2022) * 12 + month;
+
+                    const baseUnemployment = 5.0 + Math.sin(monthOffset * 0.2) * 1.0;
+                    const nationalUnemployment = Math.max(4.5, Math.min(6.5, baseUnemployment)).toFixed(2) * 1;
+                    const bigCityUnemployment = (nationalUnemployment + 0.3 + Math.random() * 0.4).toFixed(2) * 1;
+                    const youthUnemployment = (nationalUnemployment * 2.5 + Math.random() * 2).toFixed(2) * 1;
+                    const adultUnemployment = (nationalUnemployment - 0.5 + Math.random() * 0.3).toFixed(2) * 1;
+
+                    const totalEmployment = 78000 + Math.floor(Math.sin(monthOffset * 0.2) * 2000) + Math.floor(Math.random() * 500);
+                    const youthEmployment = Math.floor(totalEmployment * (0.1 + Math.random() * 0.05));
+                    const midAgeEmployment = Math.floor(totalEmployment * (0.3 + Math.random() * 0.05));
+                    const adultEmployment = Math.floor(totalEmployment * (0.45 + Math.random() * 0.05));
+                    const elderEmployment = totalEmployment - youthEmployment - midAgeEmployment - adultEmployment;
+
+                    const avgWorkHours = (46 + Math.random() * 2).toFixed(1) * 1;
+
+                    mockData.push({
+                        date: dateStr,
+                        national_unemployment: nationalUnemployment,
+                        big_city_unemployment: bigCityUnemployment,
+                        youth_unemployment: youthUnemployment,
+                        adult_unemployment: adultUnemployment,
+                        total_employment: totalEmployment,
+                        youth_employment: youthEmployment,
+                        mid_age_employment: midAgeEmployment,
+                        adult_employment: adultEmployment,
+                        elder_employment: elderEmployment,
+                        avg_work_hours: avgWorkHours,
+                        quarter: getQuarter(dateStr)
+                    });
+                }
+            }
+            appState.rawData = mockData;
+            appState.filteredData = [...mockData];
+            console.info(`模拟数据生成完成，共${mockData.length}条记录`);
+        } catch (error) {
+            console.error('生成模拟数据失败：', error);
+            appState.rawData = [];
+            appState.filteredData = [];
+        }
+        return mockData;
+    }
+
+    function filterData(yearFilter = 'all', indicatorFilter = 'unemployment') {
+        if (!appState.rawData.length) return [];
+
+        let filtered = [...appState.rawData];
+        if (yearFilter !== 'all') {
+            filtered = filtered.filter(item => item.date.startsWith(yearFilter));
+        }
+        appState.filteredData = filtered;
+        return filtered;
+    }
+
+
+    function initRadarChart() {
+        const ctx = document.getElementById('multiIndicatorRadar')?.getContext('2d');
+        if (!ctx) return;
+
+        // 获取默认对比数据（容错处理）
+        const targetItem = appState.filteredData.find(item => item.date === '2025-11') || appState.filteredData.at(-1);
+        const compareItem = appState.filteredData.find(item => item.date === '2024-11') || appState.filteredData.at(-13) || targetItem;
+
+        if (!targetItem || !compareItem) return;
+
+        // 雷达图数据
+        const chartData = {
+            labels: ['全国失业率(%)', '31城失业率(%)', '青年失业率(%)', '总就业人数(万人)', '周均工时(小时)'],
+            datasets: [
+                {
+                    label: targetItem.date,
+                    data: [
+                        normalizeValue(targetItem.national_unemployment, CONFIG.dataRange.unemployment.min, CONFIG.dataRange.unemployment.max),
+                        normalizeValue(targetItem.big_city_unemployment, CONFIG.dataRange.bigCityUnemployment.min, CONFIG.dataRange.bigCityUnemployment.max),
+                        normalizeValue(targetItem.youth_unemployment, CONFIG.dataRange.youthUnemployment.min, CONFIG.dataRange.youthUnemployment.max),
+                        normalizeValue(targetItem.total_employment, CONFIG.dataRange.totalEmployment.min, CONFIG.dataRange.totalEmployment.max),
+                        normalizeValue(targetItem.avg_work_hours, CONFIG.dataRange.workHours.min, CONFIG.dataRange.workHours.max)
+                    ],
+                    backgroundColor: 'rgba(22, 93, 255, 0.2)',
+                    borderColor: 'rgba(22, 93, 255, 1)',
+                    borderWidth: 2,
+                    pointBackgroundColor: 'rgba(22, 93, 255, 1)',
+                    pointRadius: 3,
+                    // 雷达图数据标签配置
+                    datalabels: {
+                        formatter: function(value, context) {
+                            // 显示原始数值而非标准化值
+                            const rawValueMap = [
+                                `${targetItem.national_unemployment}%`,
+                                `${targetItem.big_city_unemployment}%`,
+                                `${targetItem.youth_unemployment}%`,
+                                `${targetItem.total_employment}万人`,
+                                `${targetItem.avg_work_hours}小时`
+                            ];
+                            return rawValueMap[context.dataIndex];
+                        },
+                        color: '#165DFF',
+                        anchor: 'end',
+                        align: 'end',
+                        font: { size: 7 }
+                    }
+                },
+                {
+                    label: compareItem.date,
+                    data: [
+                        normalizeValue(compareItem.national_unemployment, CONFIG.dataRange.unemployment.min, CONFIG.dataRange.unemployment.max),
+                        normalizeValue(compareItem.big_city_unemployment, CONFIG.dataRange.bigCityUnemployment.min, CONFIG.dataRange.bigCityUnemployment.max),
+                        normalizeValue(compareItem.youth_unemployment, CONFIG.dataRange.youthUnemployment.min, CONFIG.dataRange.youthUnemployment.max),
+                        normalizeValue(compareItem.total_employment, CONFIG.dataRange.totalEmployment.min, CONFIG.dataRange.totalEmployment.max),
+                        normalizeValue(compareItem.avg_work_hours, CONFIG.dataRange.workHours.min, CONFIG.dataRange.workHours.max)
+                    ],
+                    backgroundColor: 'rgba(54, 207, 201, 0.2)',
+                    borderColor: 'rgba(54, 207, 201, 1)',
+                    borderWidth: 2,
+                    pointBackgroundColor: 'rgba(54, 207, 201, 1)',
+                    pointRadius: 3,
+                    // 雷达图数据标签配置
+                    datalabels: {
+                        formatter: function(value, context) {
+                            // 显示原始数值而非标准化值
+                            const rawValueMap = [
+                                `${compareItem.national_unemployment}%`,
+                                `${compareItem.big_city_unemployment}%`,
+                                `${compareItem.youth_unemployment}%`,
+                                `${compareItem.total_employment}万人`,
+                                `${compareItem.avg_work_hours}小时`
+                            ];
+                            return rawValueMap[context.dataIndex];
+                        },
+                        color: '#36CFC9',
+                        anchor: 'end',
+                        align: 'start',
+                        font: { size: 7 }
+                    }
+                }
+            ]
+        };
+
+        // 销毁旧实例避免内存泄漏
+        if (appState.chartInstances.radar) {
+            appState.chartInstances.radar.destroy();
+        }
+
+        // 初始化雷达图
+        appState.chartInstances.radar = new Chart(ctx, {
+            type: 'radar',
+            data: chartData,
+            plugins: [ChartDataLabels], // 启用数据标签插件
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: '#cbd5e1',
+                            font: { size: 10 },
+                            padding: 10
+                        }
+                    },
+                    tooltip: {
+                        ...CONFIG.chart.tooltip,
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.dataset.label || '';
+                                const item = context.dataset.label === targetItem.date ? targetItem : compareItem;
+                                const rawValueMap = [
+                                    `${item.national_unemployment}%`,
+                                    `${item.big_city_unemployment}%`,
+                                    `${item.youth_unemployment}%`,
+                                    `${item.total_employment}万人`,
+                                    `${item.avg_work_hours}小时`
+                                ];
+                                return `${label}: ${rawValueMap[context.dataIndex] || context.raw}`;
+                            }
+                        }
+                    },
+                    datalabels: CONFIG.chart.datalabels // 应用公共数据标签配置
+                },
+                scales: {
+                    r: {
+                        angleLines: { color: CONFIG.chart.scales.gridColor },
+                        grid: { color: CONFIG.chart.scales.gridColor },
+                        pointLabels: {
+                            color: CONFIG.chart.scales.titleColor,
+                            font: { size: 9 },
+                            padding: 10
+                        },
+                        ticks: {
+                            color: CONFIG.chart.scales.tickColor,
+                            backdropColor: 'transparent',
+                            font: { size: 8 },
+                            stepSize: 20
+                        },
+                        suggestedMin: 0,
+                        suggestedMax: 100
+                    }
+                },
+                animation: CONFIG.chart.animation
+            }
+        });
+    }
+
+    /**
+     * 初始化失业率热力图（散点图模拟）
+     */
+    function initHeatmapChart() {
+        const ctx = document.getElementById('unemploymentHeatmap')?.getContext('2d');
+        if (!ctx || !appState.filteredData.length) return;
+
+        // 处理热力图数据
+        const heatmapData = appState.filteredData.map(item => {
+            const [year, month] = item.date.split('-').map(Number);
+            const x = (year - 2022) * 12 + (month - 1); // 月份偏移量
+            const value = item.national_unemployment;
+
+            // 匹配热力图颜色
+            const colorItem = CONFIG.heatmapColorMap.find(cm => value <= cm.threshold) || CONFIG.heatmapColorMap[0];
+
+            return {
+                x,
+                y: value,
+                value,
+                color: colorItem.color,
+                borderColor: colorItem.borderColor,
+                date: item.date
+            };
+        });
+
+        // 销毁旧实例
+        if (appState.chartInstances.heatmap) {
+            appState.chartInstances.heatmap.destroy();
+        }
+
+        // 初始化热力图
+        appState.chartInstances.heatmap = new Chart(ctx, {
+            type: 'scatter',
+            data: {
+                datasets: [{
+                    label: '全国月度失业率',
+                    data: heatmapData,
+                    backgroundColor: heatmapData.map(item => item.color),
+                    borderColor: heatmapData.map(item => item.borderColor),
+                    borderWidth: 1,
+                    pointRadius: 8,
+                    pointHoverRadius: 10,
+                    pointHitRadius: 15,
+                    // 热力图数据标签配置
+                    datalabels: {
+                        formatter: function(value) {
+                            return `${value.y}%`;
+                        },
+                        color: '#fff',
+                        anchor: 'top',
+                        align: 'center',
+                        font: { size: 7, weight: 'bold' },
+                        backgroundColor: 'rgba(0,0,0,0.5)',
+                        borderRadius: 2,
+                        padding: 1
+                    }
+                }]
+            },
+            plugins: [ChartDataLabels], // 启用数据标签插件
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        ...CONFIG.chart.tooltip,
+                        callbacks: {
+                            title: function(context) {
+                                const [year, month] = context[0].raw.date.split('-');
+                                return `${year}年${month}月`;
+                            },
+                            label: function(context) {
+                                return `全国失业率：${context.raw.value}%`;
+                            }
+                        }
+                    },
+                    datalabels: CONFIG.chart.datalabels // 应用公共数据标签配置
+                },
+                scales: {
+                    x: {
+                        type: 'linear',
+                        position: 'bottom',
+                        title: {
+                            display: true,
+                            text: '时间（2022-2025）',
+                            color: CONFIG.chart.scales.titleColor,
+                            font: { size: CONFIG.chart.scales.titleFontSize }
+                        },
+                        ticks: {
+                            color: CONFIG.chart.scales.tickColor,
+                            font: { size: CONFIG.chart.scales.tickFontSize },
+                            stepSize: 12,
+                            callback: function(value) {
+                                const year = 2022 + Math.floor(value / 12);
+                                const month = (value % 12) + 1;
+                                return `${year}-${month.toString().padStart(2, '0')}`;
+                            }
+                        },
+                        grid: { color: CONFIG.chart.scales.gridColor },
+                        min: 0,
+                        max: 46
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: '全国城镇失业率(%)',
+                            color: CONFIG.chart.scales.titleColor,
+                            font: { size: CONFIG.chart.scales.titleFontSize }
+                        },
+                        ticks: {
+                            color: CONFIG.chart.scales.tickColor,
+                            font: { size: CONFIG.chart.scales.tickFontSize },
+                            stepSize: 0.5
+                        },
+                        grid: { color: CONFIG.chart.scales.gridColor },
+                        min: CONFIG.dataRange.unemployment.min,
+                        max: CONFIG.dataRange.unemployment.max
+                    }
+                },
+                animation: CONFIG.chart.animation
+            }
+        });
+    }
+
+    /**
+     * 初始化就业人数vs失业率散点图
+     */
+    function initScatterChart() {
+        const ctx = document.getElementById('employmentScatter')?.getContext('2d');
+        if (!ctx || !appState.filteredData.length) return;
+
+        // 处理散点图数据
+        const scatterData = appState.filteredData
+            .filter(item => item.total_employment > 0 && item.national_unemployment > 0)
+            .map(item => ({
+                x: item.total_employment,
+                y: item.national_unemployment,
+                date: item.date,
+                youthRate: item.youth_unemployment
+            }));
+
+        if (!scatterData.length) return;
+
+        // 计算并缓存相关系数
+        if (!appState.correlationCache) {
+            const xData = scatterData.map(d => d.x);
+            const yData = scatterData.map(d => d.y);
+            appState.correlationCache = calculateCorrelation(xData, yData);
+        }
+
+        // 更新相关系数文本
+        const correlationText = document.getElementById('correlationText');
+        if (correlationText) {
+            const corrStrength = Math.abs(appState.correlationCache) > 0.7 ? '强' : Math.abs(appState.correlationCache) > 0.5 ? '中' : '弱';
+            const corrType = appState.correlationCache < 0 ? '负' : '正';
+            correlationText.textContent = `相关系数：${appState.correlationCache}（${corrStrength}${corrType}相关）`;
+        }
+
+        // 生成趋势线数据
+        const trendlineData = generateTrendline(scatterData);
+        const showTrendline = document.getElementById('showTrendline')?.checked || false;
+
+        // 销毁旧实例
+        if (appState.chartInstances.scatter) {
+            appState.chartInstances.scatter.destroy();
+        }
+
+        // 初始化散点图
+        appState.chartInstances.scatter = new Chart(ctx, {
+            type: 'scatter',
+            data: {
+                datasets: [
+                    {
+                        label: '就业人数vs失业率',
+                        data: scatterData,
+                        backgroundColor: 'rgba(22, 93, 255, 0.6)',
+                        borderColor: 'rgba(22, 93, 255, 1)',
+                        borderWidth: 1,
+                        pointRadius: 6,
+                        pointHoverRadius: 8,
+                        pointHitRadius: 12,
+                        // 散点图数据标签配置（只显示关键节点）
+                        datalabels: {
+                            formatter: function(value) {
+                                // 只显示失业率（保留1位小数）
+                                return `${value.y.toFixed(1)}%`;
+                            },
+                            color: '#fff',
+                            anchor: 'end',
+                            align: 'top',
+                            font: { size: 7 },
+                            // 只显示部分标签避免重叠
+                            display: function(context) {
+                                const index = context.dataIndex;
+                                return index % 6 === 0; // 每6个点显示一个标签
+                            }
+                        }
+                    },
+                    {
+                        label: '趋势线',
+                        type: 'line',
+                        data: trendlineData,
+                        borderColor: 'rgba(239, 68, 68, 1)',
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        fill: false,
+                        tension: 0,
+                        pointRadius: 0,
+                        hidden: !showTrendline,
+                        datalabels: {
+                            display: false // 趋势线不显示标签
+                        }
+                    }
+                ]
+            },
+            plugins: [ChartDataLabels], // 启用数据标签插件
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: CONFIG.chart.scales.titleColor,
+                            font: { size: 10 },
+                            padding: 10
+                        }
+                    },
+                    tooltip: {
+                        ...CONFIG.chart.tooltip,
+                        callbacks: {
+                            title: function(context) {
+                                const [year, month] = context[0].raw.date.split('-');
+                                return `${year}年${month}月`;
+                            },
+                            label: function(context) {
+                                if (context.dataset.label === '趋势线') return '';
+                                return [
+                                    `总就业人数：${context.raw.x.toLocaleString()}万人`,
+                                    `全国失业率：${context.raw.y}%`,
+                                    `青年失业率：${context.raw.youthRate}%`
+                                ];
+                            }
+                        }
+                    },
+                    datalabels: CONFIG.chart.datalabels // 应用公共数据标签配置
+                },
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: '总就业人数（万人）',
+                            color: CONFIG.chart.scales.titleColor,
+                            font: { size: CONFIG.chart.scales.titleFontSize }
+                        },
+                        ticks: {
+                            color: CONFIG.chart.scales.tickColor,
+                            font: { size: CONFIG.chart.scales.tickFontSize },
+                            callback: function(value) {
+                                return value.toLocaleString();
+                            }
+                        },
+                        grid: { color: CONFIG.chart.scales.gridColor },
+                        min: Math.min(...scatterData.map(d => d.x)) - 500,
+                        max: Math.max(...scatterData.map(d => d.x)) + 500
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: '全国城镇失业率(%)',
+                            color: CONFIG.chart.scales.titleColor,
+                            font: { size: CONFIG.chart.scales.titleFontSize }
+                        },
+                        ticks: {
+                            color: CONFIG.chart.scales.tickColor,
+                            font: { size: CONFIG.chart.scales.tickFontSize },
+                            stepSize: 0.5
+                        },
+                        grid: { color: CONFIG.chart.scales.gridColor },
+                        min: CONFIG.dataRange.unemployment.min,
+                        max: CONFIG.dataRange.unemployment.max
+                    }
+                },
+                animation: CONFIG.chart.animation
+            }
+        });
+    }
+
+    /**
+     * 初始化所有图表
+     */
+    function initAllCharts() {
+        initRadarChart();
+        initHeatmapChart();
+        initScatterChart();
+        // 补充其他图表初始化（line/area/polar）逻辑
+        initLineChart();
+        initAreaChart();
+        initPolarChart();
+    }
+
+    // 补充其他图表初始化函数（line/area/polar）
+    function initLineChart() {
+        const ctx = document.getElementById('unemploymentLine')?.getContext('2d');
+        if (!ctx || !appState.filteredData.length) return;
+
+        // 处理折线图数据
+        const labels = appState.filteredData.map(item => item.date);
+        const data = appState.filteredData.map(item => item.national_unemployment);
+
+        // 销毁旧实例
+        if (appState.chartInstances.line) {
+            appState.chartInstances.line.destroy();
+        }
+
+        // 初始化折线图
+        appState.chartInstances.line = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels,
+                datasets: [{
+                    label: '全国失业率(%)',
+                    data,
+                    borderColor: 'rgba(22, 93, 255, 1)',
+                    backgroundColor: 'rgba(22, 93, 255, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 3,
+                    pointHoverRadius: 5,
+                    // 折线图数据标签配置
+                    datalabels: {
+                        formatter: function(value) {
+                            return `${value.toFixed(1)}%`;
+                        },
+                        color: '#165DFF',
+                        anchor: 'end',
+                        align: 'top',
+                        font: { size: 7 },
+                        // 间隔显示标签避免重叠
+                        display: function(context) {
+                            const index = context.dataIndex;
+                            return index % 4 === 0; // 每4个点显示一个标签
+                        }
+                    }
+                }]
+            },
+            plugins: [ChartDataLabels], // 启用数据标签插件
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: CONFIG.chart.tooltip,
+                    datalabels: CONFIG.chart.datalabels // 应用公共数据标签配置
+                },
+                scales: {
+                    x: {
+                        ticks: { color: CONFIG.chart.scales.tickColor, font: { size: 8 }, maxRotation: 45 },
+                        grid: { color: CONFIG.chart.scales.gridColor }
+                    },
+                    y: {
+                        min: CONFIG.dataRange.unemployment.min,
+                        max: CONFIG.dataRange.unemployment.max,
+                        ticks: { color: CONFIG.chart.scales.tickColor, font: { size: CONFIG.chart.scales.tickFontSize } },
+                        grid: { color: CONFIG.chart.scales.gridColor }
+                    }
+                },
+                animation: CONFIG.chart.animation
+            }
+        });
+    }
+
+    function initAreaChart() {
+        const ctx = document.getElementById('employmentArea')?.getContext('2d');
+        if (!ctx || !appState.filteredData.length) return;
+
+        const labels = appState.filteredData.map(item => item.date);
+        const datasets = [
+            {
+                label: '16-24岁',
+                data: appState.filteredData.map(item => item.youth_employment),
+                backgroundColor: 'rgba(22, 93, 255, 0.5)',
+                borderColor: 'rgba(22, 93, 255, 1)',
+                borderWidth: 1,
+                // 堆积图数据标签配置
+                datalabels: {
+                    formatter: function(value) {
+                        // 显示万为单位，保留1位小数
+                        return `${(value/10000).toFixed(1)}万`;
+                    },
+                    color: '#fff',
+                    anchor: 'end',
+                    align: 'center',
+                    font: { size: 6 },
+                    // 间隔显示标签
+                    display: function(context) {
+                        const index = context.dataIndex;
+                        return index % 6 === 0;
+                    }
+                }
+            },
+            {
+                label: '25-34岁',
+                data: appState.filteredData.map(item => item.mid_age_employment),
+                backgroundColor: 'rgba(54, 207, 201, 0.5)',
+                borderColor: 'rgba(54, 207, 201, 1)',
+                borderWidth: 1,
+                // 堆积图数据标签配置
+                datalabels: {
+                    formatter: function(value) {
+                        return `${(value/10000).toFixed(1)}万`;
+                    },
+                    color: '#fff',
+                    anchor: 'end',
+                    align: 'center',
+                    font: { size: 6 },
+                    display: function(context) {
+                        const index = context.dataIndex;
+                        return index % 6 === 0;
+                    }
+                }
+            },
+            {
+                label: '35-59岁',
+                data: appState.filteredData.map(item => item.adult_employment),
+                backgroundColor: 'rgba(255, 125, 0, 0.5)',
+                borderColor: 'rgba(255, 125, 0, 1)',
+                borderWidth: 1,
+                // 堆积图数据标签配置
+                datalabels: {
+                    formatter: function(value) {
+                        return `${(value/10000).toFixed(1)}万`;
+                    },
+                    color: '#fff',
+                    anchor: 'end',
+                    align: 'center',
+                    font: { size: 6 },
+                    display: function(context) {
+                        const index = context.dataIndex;
+                        return index % 6 === 0;
+                    }
+                }
+            },
+            {
+                label: '60岁以上',
+                data: appState.filteredData.map(item => item.elder_employment),
+                backgroundColor: 'rgba(0, 180, 42, 0.5)',
+                borderColor: 'rgba(0, 180, 42, 1)',
+                borderWidth: 1,
+                // 堆积图数据标签配置
+                datalabels: {
+                    formatter: function(value) {
+                        return `${(value/10000).toFixed(1)}万`;
+                    },
+                    color: '#fff',
+                    anchor: 'end',
+                    align: 'center',
+                    font: { size: 6 },
+                    display: function(context) {
+                        const index = context.dataIndex;
+                        return index % 6 === 0;
+                    }
+                }
+            }
+        ];
+
+        if (appState.chartInstances.area) {
+            appState.chartInstances.area.destroy();
+        }
+
+        appState.chartInstances.area = new Chart(ctx, {
+            type: 'bar',
+            data: { labels, datasets },
+            plugins: [ChartDataLabels], // 启用数据标签插件
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'x',
+                scales: {
+                    x: { stacked: true, ticks: { color: CONFIG.chart.scales.tickColor, font: { size: 8 } } },
+                    y: { stacked: true, ticks: { color: CONFIG.chart.scales.tickColor } }
+                },
+                plugins: {
+                    tooltip: CONFIG.chart.tooltip,
+                    datalabels: CONFIG.chart.datalabels // 应用公共数据标签配置
+                },
+                animation: CONFIG.chart.animation
+            }
+        });
+    }
+
+    function initPolarChart() {
+        const ctx = document.getElementById('quarterlyPolar')?.getContext('2d');
+        if (!ctx || !appState.filteredData.length) return;
+
+        // 按季度聚合2025年数据
+        const quarterData = ['Q1', 'Q2', 'Q3', 'Q4'].map(quarter => {
+            const quarterItems = appState.filteredData.filter(item => item.quarter === quarter && item.date.startsWith('2025'));
+            if (!quarterItems.length) return 0;
+            return (quarterItems.reduce((sum, item) => sum + item.national_unemployment, 0) / quarterItems.length).toFixed(2) * 1;
+        });
+
+        if (appState.chartInstances.polar) {
+            appState.chartInstances.polar.destroy();
+        }
+
+        appState.chartInstances.polar = new Chart(ctx, {
+            type: 'polarArea',
+            data: {
+                labels: ['Q1', 'Q2', 'Q3', 'Q4'],
+                datasets: [{
+                    label: '2025年季度失业率(%)',
+                    data: quarterData,
+                    backgroundColor: [
+                        'rgba(22, 93, 255, 0.7)',
+                        'rgba(54, 207, 201, 0.7)',
+                        'rgba(255, 125, 0, 0.7)',
+                        'rgba(0, 180, 42, 0.7)'
+                    ],
+                    // 极坐标图数据标签配置
+                    datalabels: {
+                        formatter: function(value) {
+                            return value > 0 ? `${value.toFixed(1)}%` : '';
+                        },
+                        color: '#fff',
+                        anchor: 'center',
+                        align: 'center',
+                        font: { size: 9, weight: 'bold' }
+                    }
+                }]
+            },
+            plugins: [ChartDataLabels], // 启用数据标签插件
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    tooltip: CONFIG.chart.tooltip,
+                    datalabels: CONFIG.chart.datalabels // 应用公共数据标签配置
+                },
+                animation: CONFIG.chart.animation
+            }
+        });
+    }
+
+    // ========================================
+    // 事件绑定模块
+    // ========================================
+    /**
+     * 绑定所有交互事件
+     */
+    function bindAllEvents() {
+        // 1. 年份筛选事件（防抖处理）
+        const yearFilter = document.getElementById('yearFilter');
+        if (yearFilter) {
+            yearFilter.addEventListener('change', debounce(function() {
+                filterData(this.value, document.getElementById('indicatorFilter')?.value);
+                initAllCharts();
+            }));
+        }
+
+        // 2. 指标筛选事件
+        const indicatorFilter = document.getElementById('indicatorFilter');
+        if (indicatorFilter) {
+            indicatorFilter.addEventListener('change', debounce(function() {
+                filterData(document.getElementById('yearFilter')?.value, this.value);
+                initAllCharts();
+            }));
+        }
+
+        // 3. 刷新数据按钮
+        const refreshBtn = document.getElementById('refreshBtn');
+        if (refreshBtn) {
+            refreshBtn.addEventListener('click', function() {
+                // 重置缓存 + 重新生成数据 + 刷新图表
+                appState.correlationCache = null;
+                generateMockData();
+                initAllCharts();
+                // 加载动画（可选）
+                this.innerHTML = '<i class="fa fa-spinner fa-spin"></i> 刷新中';
+                setTimeout(() => {
+                    this.innerHTML = '<i class="fa fa-refresh"></i> 刷新数据';
+                }, 800);
+            });
+        }
+
+        // 4. 趋势线显示/隐藏
+        const showTrendline = document.getElementById('showTrendline');
+        if (showTrendline) {
+            showTrendline.addEventListener('change', function() {
+                if (appState.chartInstances.scatter) {
+                    appState.chartInstances.scatter.data.datasets[1].hidden = !this.checked;
+                    appState.chartInstances.scatter.update();
+                }
+            });
+        }
+
+        // 5. 时间滑块事件（防抖）
+        const timeSlider = document.getElementById('timeSlider');
+        if (timeSlider) {
+            timeSlider.addEventListener('input', debounce(function() {
+                const maxIndex = parseInt(this.value, 10);
+                appState.filteredData = appState.rawData.slice(0, maxIndex + 1);
+                // 更新时间范围文本
+                const endDate = appState.filteredData.at(-1)?.date || '2025-11';
+                document.getElementById('timeRangeText').textContent = `2022年1月 - ${endDate.replace('-', '年')}月`;
+                initAllCharts();
+            }, 200));
+        }
+
+        // 6. 全屏查看事件（统一处理）
+        document.querySelectorAll('.js-fullscreen-trigger').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const chartKey = this.dataset.chart;
+                const chartInstance = appState.chartInstances[chartKey];
+                if (!chartInstance) return;
+
+                appState.currentFullscreenChart = chartKey;
+                const fullscreenModal = document.getElementById('fullscreenModal');
+                const fullscreenTitle = document.getElementById('fullscreenTitle');
+                const fullscreenCanvas = document.getElementById('fullscreenCanvas');
+
+                // 更新模态框标题
+                fullscreenTitle.textContent = this.closest('.dashboard-card').querySelector('h2').textContent;
+                // 销毁旧的全屏图表实例
+                if (window.fullscreenChartInstance) {
+                    window.fullscreenChartInstance.destroy();
+                }
+                // 克隆图表配置到全屏画布（包含数据标签插件）
+                window.fullscreenChartInstance = new Chart(fullscreenCanvas.getContext('2d'), {
+                    ...chartInstance.config,
+                    options: { ...chartInstance.config.options, maintainAspectRatio: false }
+                });
+                // 显示模态框
+                fullscreenModal.style.display = 'flex';
+            });
+        });
+
+        // 7. 关闭全屏事件
+        const closeFullscreen = document.getElementById('closeFullscreen');
+        if (closeFullscreen) {
+            closeFullscreen.addEventListener('click', function() {
+                document.getElementById('fullscreenModal').style.display = 'none';
+                if (window.fullscreenChartInstance) {
+                    window.fullscreenChartInstance.destroy();
+                    window.fullscreenChartInstance = null;
+                }
+            });
+        }
+
+        // 8. 雷达图月份切换
+        document.querySelectorAll('.radarMonthBtn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                // 移除所有激活态
+                document.querySelectorAll('.radarMonthBtn').forEach(b => {
+                    b.classList.remove('bg-primary/20', 'text-primary');
+                });
+                // 添加当前激活态
+                this.classList.add('bg-primary/20', 'text-primary');
+                // 重新初始化雷达图（可优化：仅更新数据而非重建）
+                initRadarChart();
+            });
+        });
+
+        // 9. 极坐标图年份切换
+        document.querySelectorAll('.polarYearBtn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.polarYearBtn').forEach(b => {
+                    b.classList.remove('bg-primary/20', 'text-primary');
+                });
+                this.classList.add('bg-primary/20', 'text-primary');
+                initPolarChart();
+            });
+        });
+
+        // 10. 面积图图例切换
+        document.querySelectorAll('.areaLegendBtn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const seriesName = this.dataset.series;
+                const areaChart = appState.chartInstances.area;
+                if (!areaChart) return;
+
+                const dataset = areaChart.data.datasets.find(d => d.label === seriesName);
+                if (dataset) {
+                    dataset.hidden = !dataset.hidden;
+                    areaChart.update();
+                    // 切换按钮样式
+                    this.classList.toggle('bg-primary/20', !dataset.hidden);
+                    this.classList.toggle('text-primary', !dataset.hidden);
+                }
+            });
+        });
+
+        // 11. 预测月份选择
+        const forecastMonths = document.getElementById('forecastMonths');
+        if (forecastMonths) {
+            forecastMonths.addEventListener('change', function() {
+                // 补充预测逻辑（示例）
+                initLineChart();
+            });
+        }
+    }
+
+    // ========================================
+    // 应用入口
+    // ========================================
+    document.addEventListener('DOMContentLoaded', function() {
+        // 初始化数据
+        generateMockData();
+
+        // 初始化时间显示
+        updateCurrentTime();
+        setInterval(updateCurrentTime, 1000);
+
+        // 初始化图表
+        initAllCharts();
+
+        // 绑定事件
+        bindAllEvents();
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>居民消费价格指数（CPI）动态仪表盘</title>
+    <!-- 使用更稳定的 CDN 加载 ECharts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <style>
+        body {
+            font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f9f9f9;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 20px;
+        }
+        .chart-container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 15px;
+            min-height: 300px; /* 确保容器有足够高度 */
+        }
+        @media (max-width: 600px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<h1>居民消费价格指数（CPI）动态仪表盘</h1>
+<div class="dashboard">
+    <div class="chart-container" id="chart1"></div>
+    <div class="chart-container" id="chart2"></div>
+    <div class="chart-container" id="chart3"></div>
+    <div class="chart-container" id="chart4"></div>
+    <div class="chart-container" id="chart5"></div>
+    <div class="chart-container" id="chart6"></div>
+</div>
+
+<script>
+    // 数据：时间轴（最近36个月，从2022年12月到2025年11月）
+    const months = [
+        "2022-12","2023-01","2023-02","2023-03","2023-04","2023-05",
+        "2023-06","2023-07","2023-08","2023-09","2023-10","2023-11",
+        "2023-12","2024-01","2024-02","2024-03","2024-04","2024-05",
+        "2024-06","2024-07","2024-08","2024-09","2024-10","2024-11",
+        "2024-12","2025-01","2025-02","2025-03","2025-04","2025-05",
+        "2025-06","2025-07","2025-08","2025-09","2025-10","2025-11"
+    ].reverse();
+
+    // 指标数据（按列顺序，与 months 对应）
+    const data = {
+        total: [100.7,100.2,99.7,99.6,100,100.1,99.9,99.9,99.9,99.3,100.5,100.1,100.2,100.3,100.4,100.6,100.5,100.2,100.3,100.3,100.1,100.7,99.2,99.7,99.5,99.8,100,100.1,99.7,100,100.2,100.1,100.7,101,102.1,101.8].reverse(),
+        food: [100.3,98.4,97.4,97.5,99.2,100.1,100.1,100.3,99.4,98.1,100.6,100,100.9,102,102.3,102.1,100.2,98.9,99,98.6,98.6,99.9,96.4,98,97.8,97.9,98.5,99.5,99.5,102,101.2,100.8,102.1,102.1,104.7,103.7].reverse(),
+        clothing: [101.9,101.7,101.7,101.8,101.7,101.6,101.5,101.3,101.3,101.2,101.1,101.2,101.1,101.1,101.3,101.4,101.5,101.5,101.6,101.6,101.6,101.6,101.6,101.4,101.3,101.1,101.1,101.1,101,100.9,100.9,100.9,100.8,100.7,100.5,100.5].reverse(),
+        housing: [100,100.1,100.1,100.1,100.1,100.1,100.1,100.1,100.1,100.1,100.1,100.1,99.9,99.9,99.9,100,100.1,100.2,100.2,100.2,100.2,100.2,100.3,100.3,100.3,100.3,100.2,100.1,100.1,100,99.8,99.8,99.7,99.9,99.9,99.8].reverse(),
+        household: [102.1,101.9,102.2,101.8,101.2,100.7,100.1,100.2,100.6,99.3,98.9,99.3,99.7,100.1,100.1,100.2,100.7,100.9,100.8,101.4,101,100.5,101,100,99.5,99.4,99.6,99.5,99.8,99.5,99.9,100.1,100.7,101.4,101.6,101.5].reverse(),
+        transport: [97.7,98.5,98,97.6,96.9,96.3,95.7,96.1,97.4,97.5,99.4,97.8,96.4,95.2,95.9,97.3,99.4,99.7,99.8,100.1,98.7,99.6,97.6,97.8,97.6,99.1,98.7,97.9,95.3,93.5,96.1,96.7,98.1,100.1,102,102.8].reverse(),
+        edu: [100.8,100.9,100.8,101,100.9,101,100.9,100.7,100.8,99.5,101.7,100.9,101,100.8,100.6,101.3,101.7,101.7,101.7,101.8,101.8,103.9,101.3,101.8,101.8,102.3,102.5,102.5,102.4,101.5,101.7,101.9,101.4,101.2,102.4,101.4].reverse(),
+        health: [101.6,101.4,101.1,100.9,100.5,100.4,100.3,100.2,100.1,100.2,100.7,100.9,101.1,101.1,101.2,101.3,101.4,101.5,101.5,101.6,101.5,101.5,101.3,101.4,101.3,101.3,101.3,101.2,101.2,101.1,101.1,101,101,101,100.8,100.6].reverse(),
+        other: [114.2,112.8,109.9,108.6,108,108.1,107.3,106.6,106.2,106.5,105.4,104.9,105.2,104.7,103.5,103.4,104,104,103.6,103.8,102.7,103,102.9,102.9,103,103.6,103.9,103.8,104.1,102.4,103.1,103.5,102.5,102.6,103.1,102.8].reverse()
+    };
+
+    const categories = [
+        { name: '总体CPI', key: 'total' },
+        { name: '食品烟酒', key: 'food' },
+        { name: '衣着', key: 'clothing' },
+        { name: '居住', key: 'housing' },
+        { name: '生活用品及服务', key: 'household' },
+        { name: '交通通信', key: 'transport' },
+        { name: '教育文化娱乐', key: 'edu' },
+        { name: '医疗保健', key: 'health' },
+        { name: '其他用品及服务', key: 'other' }
+    ];
+
+    // 等待 DOM 加载完成后再初始化图表
+    window.addEventListener('DOMContentLoaded', () => {
+        const chart1 = echarts.init(document.getElementById('chart1'));
+        chart1.setOption({
+            title: { text: '总体居民消费价格指数（CPI）趋势', left: 'center' },
+            tooltip: { trigger: 'axis' },
+            xAxis: { type: 'category', data: months },
+            yAxis: { type: 'value', name: 'CPI（上年同月=100）' },
+            series: [{ data: data.total, type: 'line', smooth: true }]
+        });
+
+        const chart2 = echarts.init(document.getElementById('chart2'));
+        chart2.setOption({
+            title: { text: '食品烟酒类 CPI 趋势', left: 'center' },
+            tooltip: { trigger: 'axis' },
+            xAxis: { type: 'category', data: months },
+            yAxis: { type: 'value' },
+            series: [{ data: data.food, type: 'line', smooth: true, color: '#d64541' }]
+        });
+
+        const latestValues = categories.map(cat => ({
+            name: cat.name,
+            value: data[cat.key][data[cat.key].length - 1]
+        }));
+        const chart3 = echarts.init(document.getElementById('chart3'));
+        chart3.setOption({
+            title: { text: '2025年11月各类别 CPI（同比）', left: 'center' },
+            tooltip: {},
+            xAxis: {
+                type: 'category',
+                data: latestValues.map(v => v.name),
+                axisLabel: { rotate: 30 }
+            },
+            yAxis: { type: 'value' },
+            series: [{
+                type: 'bar',
+                data: latestValues.map(v => v.value),
+                itemStyle: { color: '#4CAF50' }
+            }]
+        });
+
+        const chart4 = echarts.init(document.getElementById('chart4'));
+        chart4.setOption({
+            title: { text: '交通通信类 CPI（持续通缩）', left: 'center' },
+            tooltip: { trigger: 'axis' },
+            xAxis: { type: 'category', data: months },
+            yAxis: { type: 'value' },
+            series: [{ data: data.transport, type: 'line', smooth: true, color: '#2196F3' }]
+        });
+
+        const chart5 = echarts.init(document.getElementById('chart5'));
+        chart5.setOption({
+            title: { text: '其他用品及服务 CPI（显著通胀）', left: 'center' },
+            tooltip: { trigger: 'axis' },
+            xAxis: { type: 'category', data: months },
+            yAxis: { type: 'value' },
+            series: [{ data: data.other, type: 'line', smooth: true, color: '#FF9800' }]
+        });
+
+        const heatmapData = [];
+        categories.forEach((cat, i) => {
+            data[cat.key].forEach((value, j) => {
+                heatmapData.push([j, i, value]);
+            });
+        });
+
+        const chart6 = echarts.init(document.getElementById('chart6'));
+        chart6.setOption({
+            title: { text: 'CPI 热力图（颜色越深表示越高）', left: 'center' },
+            tooltip: { position: 'top' },
+            grid: { height: '70%', y: '15%' },
+            xAxis: {
+                type: 'category',
+                data: months,
+                splitArea: { show: true }
+            },
+            yAxis: {
+                type: 'category',
+                data: categories.map(c => c.name),
+                splitArea: { show: true }
+            },
+            visualMap: {
+                min: 93,
+                max: 115,
+                calculable: true,
+                orient: 'horizontal',
+                left: 'center',
+                bottom: '0%'
+            },
+            series: [{
+                type: 'heatmap',
+                data: heatmapData,
+                label: { show: false }
+            }]
+        });
+
+        // 响应式调整
+        window.addEventListener('resize', () => {
+            chart1.resize();
+            chart2.resize();
+            chart3.resize();
+            chart4.resize();
+            chart5.resize();
+            chart6.resize();
+        });
+    });
+</script>
+</body>
+</html>
+

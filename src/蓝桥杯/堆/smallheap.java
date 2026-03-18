@@ -1,6 +1,7 @@
 package 蓝桥杯.堆;
 
 import java.util.Arrays;
+import java.util.PriorityQueue;
 
 public class smallheap {
     public static void heapify(int[] arr,int i,int heapsize){
@@ -24,8 +25,11 @@ public class smallheap {
     }
     public static void heapsort(int[] arr){
         makeheap(arr);
-        for (int i=1;i<arr.length;i++){
-            heapify(arr,i,arr.length);
+        int heapsize=arr.length;
+        for (int i=arr.length-1;i>0;i--){
+            swap(arr,i,0);
+            heapsize--;
+            heapify(arr,0,heapsize);
         }
     }
     static void main() {

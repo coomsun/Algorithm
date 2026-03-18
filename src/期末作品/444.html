@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>月度就业数据可视化分析</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+
+    <!-- 配置Tailwind自定义主题 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36CFC9',
+                        warning: '#FF7D00',
+                        danger: '#F53F3F',
+                        success: '#00B42A',
+                        dark: '#1D2129',
+                        'gray-100': '#F2F3F5',
+                        'gray-200': '#E5E6EB',
+                        'gray-300': '#C9CDD4',
+                        'gray-400': '#86909C',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                },
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-shadow {
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            }
+            .chart-container {
+                position: relative;
+                height: 300px;
+                width: 100%;
+            }
+            .gradient-bg {
+                background: linear-gradient(135deg, #165DFF 0%, #36CFC9 100%);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans text-dark">
+<!-- 顶部导航栏 -->
+<header class="bg-white card-shadow sticky top-0 z-50">
+    <div class="container mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center">
+        <div class="flex items-center mb-4 md:mb-0">
+            <<i class="fa fa-bar-chart text-primary text-2xl mr-3"></</i>
+            <h1 class="text-xl md:text-2xl font-bold text-dark">月度就业数据可视化分析</h1>
+        </div>
+        <div class="flex items-center space-x-4">
+            <div class="text-sm text-gray-400">
+                数据来源：国家统计局
+            </div>
+            <div class="bg-primary/10 text-primary px-3 py-1 rounded-full text-sm font-medium">
+                最近36个月
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="container mx-auto px-4 py-6">
+    <!-- 数据筛选器 -->
+    <div class="bg-white rounded-xl card-shadow p-4 mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center space-x-2">
+                <label class="text-sm font-medium text-gray-400">年份筛选：</label>
+                <select id="yearFilter" class="border border-gray-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
+                    <option value="all">全部年份</option>
+                    <option value="2022">2022年</option>
+                    <option value="2023">2023年</option>
+                    <option value="2024">2024年</option>
+                    <option value="2025">2025年</option>
+                </select>
+            </div>
+            <div class="flex items-center space-x-2">
+                <label class="text-sm font-medium text-gray-400">数据更新时间：</label>
+                <span class="text-sm text-gray-600">2025年11月</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 关键指标卡片 -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <!-- 全国城镇调查失业率 -->
+        <div class="bg-white rounded-xl card-shadow p-5 transform hover:scale-[1.02] transition-transform duration-300">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <p class="text-gray-400 text-sm mb-1">全国城镇调查失业率</p>
+                    <h3 class="text-2xl font-bold text-dark" id="nationalRate">5.5%</h3>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                    <<i class="fa fa-users text-primary"></</i>
+                </div>
+            </div>
+            <div class="flex items-center text-sm">
+          <span class="text-danger flex items-center">
+            <<i class="fa fa-arrow-up mr-1"></</i> 0.5个百分点
+          </span>
+                <span class="text-gray-400 ml-2">较上月</span>
+            </div>
+        </div>
+
+        <!-- 31个大城市失业率 -->
+        <div class="bg-white rounded-xl card-shadow p-5 transform hover:scale-[1.02] transition-transform duration-300">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <p class="text-gray-400 text-sm mb-1">31个大城市失业率</p>
+                    <h3 class="text-2xl font-bold text-dark" id="bigCityRate">6.1%</h3>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-warning/10 flex items-center justify-center">
+                    <<i class="fa fa-building text-warning"></</i>
+                </div>
+            </div>
+            <div class="flex items-center text-sm">
+          <span class="text-danger flex items-center">
+            <<i class="fa fa-arrow-up mr-1"></</i> 0.3个百分点
+          </span>
+                <span class="text-gray-400 ml-2">较上月</span>
+            </div>
+        </div>
+
+        <!-- 16-24岁失业率 -->
+        <div class="bg-white rounded-xl card-shadow p-5 transform hover:scale-[1.02] transition-transform duration-300">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <p class="text-gray-400 text-sm mb-1">16-24岁失业率</p>
+                    <h3 class="text-2xl font-bold text-dark" id="youthRate">14.9%</h3>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-danger/10 flex items-center justify-center">
+                    <<i class="fa fa-graduation-cap text-danger"></</i>
+                </div>
+            </div>
+            <div class="flex items-center text-sm">
+          <span class="text-success flex items-center">
+            <<i class="fa fa-arrow-down mr-1"></</i> 0.3个百分点
+          </span>
+                <span class="text-gray-400 ml-2">较上月</span>
+            </div>
+        </div>
+
+        <!-- 周平均工作时间 -->
+        <div class="bg-white rounded-xl card-shadow p-5 transform hover:scale-[1.02] transition-transform duration-300">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <p class="text-gray-400 text-sm mb-1">周平均工作时间</p>
+                    <h3 class="text-2xl font-bold text-dark" id="workHours">47.9小时</h3>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-secondary/10 flex items-center justify-center">
+                    <<i class="fa fa-clock-o text-secondary"></</i>
+                </div>
+            </div>
+            <div class="flex items-center text-sm">
+          <span class="text-danger flex items-center">
+            <<i class="fa fa-arrow-down mr-1"></</i> 0.0小时
+          </span>
+                <span class="text-gray-400 ml-2">与上月持平</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 图表区域 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <!-- 失业率趋势图 -->
+        <div class="bg-white rounded-xl card-shadow p-5">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-bold text-dark">失业率趋势变化</h2>
+                <div class="flex space-x-2">
+                    <button class="chart-legend-btn px-2 py-1 text-xs rounded bg-primary/10 text-primary" data-target="national">全国城镇</button>
+                    <button class="chart-legend-btn px-2 py-1 text-xs rounded bg-warning/10 text-warning" data-target="bigCity">31大城市</button>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="unemploymentTrendChart"></canvas>
+            </div>
+        </div>
+
+        <!-- 不同年龄段失业率对比 -->
+        <div class="bg-white rounded-xl card-shadow p-5">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-bold text-dark">不同年龄段失业率对比</h2>
+                <div class="flex space-x-2">
+                    <button class="chart-legend-btn px-2 py-1 text-xs rounded bg-danger/10 text-danger" data-target="youth">16-24岁</button>
+                    <button class="chart-legend-btn px-2 py-1 text-xs rounded bg-purple-100 text-purple-600" data-target="youngAdult">25-29岁</button>
+                    <button class="chart-legend-btn px-2 py-1 text-xs rounded bg-success/10 text-success" data-target="adult">30-59岁</button>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="ageGroupChart"></canvas>
+            </div>
+        </div>
+
+        <!-- 本地vs外来户籍对比 -->
+        <div class="bg-white rounded-xl card-shadow p-5">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-bold text-dark">本地vs外来户籍失业率对比</h2>
+                <div class="flex space-x-2">
+                    <button class="chart-legend-btn px-2 py-1 text-xs rounded bg-blue-100 text-blue-600" data-target="local">本地户籍</button>
+                    <button class="chart-legend-btn px-2 py-1 text-xs rounded bg-green-100 text-green-600" data-target="migrant">外来户籍</button>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="residenceChart"></canvas>
+            </div>
+        </div>
+
+        <!-- 工作时间趋势 -->
+        <div class="bg-white rounded-xl card-shadow p-5">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-bold text-dark">企业就业人员周平均工作时间</h2>
+                <div class="text-sm text-gray-400">单位：小时</div>
+            </div>
+            <div class="chart-container">
+                <canvas id="workHoursChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- 数据表格 -->
+    <div class="bg-white rounded-xl card-shadow p-5 mb-6">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-bold text-dark">详细数据表格</h2>
+            <div class="relative">
+                <input type="text" id="searchData" placeholder="搜索月份..." class="pl-8 pr-3 py-1.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
+                <<i class="fa fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></</i>
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                <tr class="border-b border-gray-200">
+                    <<th class="text-left py-3 px-4 font-medium text-gray-600">时间</</th>
+                    <<th class="text-right py-3 px-4 font-medium text-gray-600">全国城镇(%)</</th>
+                    <<th class="text-right py-3 px-4 font-medium text-gray-600">31大城市(%)</</th>
+                    <<th class="text-right py-3 px-4 font-medium text-gray-600">16-24岁(%)</</th>
+                    <<th class="text-right py-3 px-4 font-medium text-gray-600">周工作时间(小时)</</th>
+                </tr>
+                </thead>
+                <tbody id="dataTableBody">
+                <!-- 表格数据将通过JS动态生成 -->
+                </tbody>
+            </table>
+        </div>
+        <div class="mt-4 flex justify-between items-center text-sm text-gray-400">
+            <div>显示 1-10 条，共 36 条</div>
+            <div class="flex space-x-1">
+                <button class="px-2 py-1 border border-gray-200 rounded hover:bg-gray-50 disabled:opacity-50" disabled>上一页</button>
+                <button class="px-2 py-1 border border-primary bg-primary text-white rounded">1</button>
+                <button class="px-2 py-1 border border-gray-200 rounded hover:bg-gray-50">2</button>
+                <button class="px-2 py-1 border border-gray-200 rounded hover:bg-gray-50">3</button>
+                <button class="px-2 py-1 border border-gray-200 rounded hover:bg-gray-50">下一页</button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- 页脚 -->
+<footer class="bg-white border-t border-gray-200 py-6">
+    <div class="container mx-auto px-4 text-center text-gray-400 text-sm">
+        <p>© 2025 月度就业数据可视化平台 | 数据来源：国家统计局 | 最近更新时间：2025年11月</p>
+    </div>
+</footer>
+
+<script>
+    // 原始数据 - 从Excel提取
+    const rawData = [
+        { date: "2022年12月", national: 5.1, bigCity: 5.1, local: 5.3, migrant: 4.7, workHours: 48.6, youth: 16.9, youngAdult: 7.2, adult: 3.8 },
+        { date: "2023年1月", national: 5.1, bigCity: 5.1, local: 5.3, migrant: 4.7, workHours: 48.4, youth: 17.3, youngAdult: 7.2, adult: 3.8 },
+        { date: "2023年2月", national: 5.2, bigCity: 5.2, local: 5.3, migrant: 4.9, workHours: 48.6, youth: 17.7, youngAdult: 7.2, adult: 3.9 },
+        { date: "2023年3月", national: 5.3, bigCity: 5.3, local: 5.4, migrant: 5.0, workHours: 48.5, youth: 18.9, youngAdult: 7.2, adult: 3.9 },
+        { date: "2023年4月", national: 5.2, bigCity: 5.2, local: 5.3, migrant: 5.1, workHours: 48.5, youth: 17.8, youngAdult: 6.9, adult: 3.9 },
+        { date: "2023年5月", national: 5.0, bigCity: 5.0, local: 5.1, migrant: 4.8, workHours: 48.5, youth: 14.5, youngAdult: 6.7, adult: 4.0 },
+        { date: "2023年6月", national: 5.0, bigCity: 5.0, local: 5.0, migrant: 5.0, workHours: 48.5, youth: 14.9, youngAdult: 7.0, adult: 3.9 },
+        { date: "2023年7月", national: 5.1, bigCity: 5.1, local: 5.2, migrant: 4.8, workHours: 48.3, youth: 15.8, youngAdult: 7.1, adult: 4.0 },
+        { date: "2023年8月", national: 5.2, bigCity: 5.2, local: 5.3, migrant: 4.9, workHours: 48.5, youth: 16.5, youngAdult: 7.2, adult: 4.1 },
+        { date: "2023年9月", national: 5.4, bigCity: 5.2, local: 5.6, migrant: 5.0, workHours: 47.1, youth: 16.9, youngAdult: 7.3, adult: 4.3 },
+        { date: "2023年10月", national: 5.2, bigCity: 5.1, local: 5.4, migrant: 4.7, workHours: 49.1, youth: 16.1, youngAdult: 6.9, adult: 4.0 },
+        { date: "2023年11月", national: 5.1, bigCity: 5.0, local: 5.3, migrant: 4.6, workHours: 49.0, youth: 15.7, youngAdult: 6.6, adult: 3.9 },
+        { date: "2023年12月", national: 5.0, bigCity: 5.0, local: 5.2, migrant: 4.6, workHours: 48.9, youth: 16.1, youngAdult: 6.7, adult: 3.8 },
+        { date: "2024年1月", national: 5.0, bigCity: 5.0, local: 5.1, migrant: 4.8, workHours: 48.6, youth: 17.1, youngAdult: 6.8, adult: 3.8 },
+        { date: "2024年2月", national: 5.1, bigCity: 5.1, local: 5.2, migrant: 4.8, workHours: 48.8, youth: 17.6, youngAdult: 6.7, adult: 3.9 },
+        { date: "2024年3月", national: 5.3, bigCity: 5.4, local: 5.4, migrant: 4.9, workHours: 48.7, youth: 18.8, youngAdult: 6.9, adult: 3.9 },
+        { date: "2024年4月", national: 5.2, bigCity: 5.3, local: 5.2, migrant: 5.1, workHours: 48.7, youth: 17.1, youngAdult: 6.5, adult: 3.9 },
+        { date: "2024年5月", national: 5.0, bigCity: 4.9, local: 5.0, migrant: 4.8, workHours: 48.6, youth: 13.2, youngAdult: 6.4, adult: 4.0 },
+        { date: "2024年6月", national: 5.0, bigCity: 4.9, local: 5.1, migrant: 4.7, workHours: 48.7, youth: 14.2, youngAdult: 6.6, adult: 4.0 },
+        { date: "2024年7月", national: 5.0, bigCity: 5.0, local: 5.1, migrant: 4.9, workHours: 48.5, youth: 14.7, youngAdult: 7.1, adult: 4.0 },
+        { date: "2024年8月", national: 5.2, bigCity: 5.1, local: 5.3, migrant: 5.1, workHours: 48.6, youth: 15.3, youngAdult: 7.2, adult: 4.1 },
+        { date: "2024年9月", national: 5.3, bigCity: 5.1, local: 5.5, migrant: 4.8, workHours: 48.0, youth: 15.3, youngAdult: 6.4, adult: 4.2 },
+        { date: "2024年10月", national: 5.2, bigCity: 4.9, local: 5.4, migrant: 4.7, workHours: 49.0, youth: 14.6, youngAdult: 6.2, adult: 4.1 },
+        { date: "2024年11月", national: 5.1, bigCity: 5.0, local: 5.2, migrant: 4.7, workHours: 49.0, youth: 14.9, youngAdult: 6.1, adult: 3.9 },
+        { date: "2024年12月", national: 5.0, bigCity: 5.0, local: 5.1, migrant: 4.7, workHours: 48.9, youth: null, youngAdult: null, adult: null },
+        { date: "2025年1月", national: 5.0, bigCity: 5.0, local: 5.0, migrant: 4.9, workHours: 48.7, youth: null, youngAdult: null, adult: null },
+        { date: "2025年2月", national: 5.0, bigCity: 5.2, local: 5.1, migrant: 4.9, workHours: 48.8, youth: null, youngAdult: null, adult: null },
+        { date: "2025年3月", national: 5.2, bigCity: 5.3, local: 5.3, migrant: 4.8, workHours: 48.7, youth: null, youngAdult: null, adult: null },
+        { date: "2025年4月", national: 5.3, bigCity: 5.4, local: 5.3, migrant: 5.2, workHours: 48.7, youth: null, youngAdult: null, adult: null },
+        { date: "2025年5月", national: 5.2, bigCity: 5.5, local: 5.1, migrant: 5.3, workHours: 48.7, youth: null, youngAdult: null, adult: null },
+        { date: "2025年6月", national: 5.2, bigCity: 5.5, local: 5.1, migrant: 5.4, workHours: 48.6, youth: null, youngAdult: null, adult: null },
+        { date: "2025年7月", national: 5.2, bigCity: 5.5, local: 5.1, migrant: 5.4, workHours: 48.8, youth: null, youngAdult: null, adult: null },
+        { date: "2025年8月", national: 5.3, bigCity: 5.5, local: 5.1, migrant: 5.6, workHours: 48.7, youth: null, youngAdult: null, adult: null },
+        { date: "2025年9月", national: 5.6, bigCity: 5.7, local: 5.4, migrant: 5.9, workHours: 47.9, youth: null, youngAdult: null, adult: null },
+        { date: "2025年10月", national: 5.5, bigCity: 5.8, local: 5.4, migrant: 5.6, workHours: 47.9, youth: null, youngAdult: null, adult: null },
+        { date: "2025年11月", national: 5.5, bigCity: 6.1, local: 5.4, migrant: 5.7, workHours: 47.9, youth: null, youngAdult: null, adult: null }
+    ];
+
+    // 当前筛选年份
+    let currentYear = 'all';
+    let filteredData = [...rawData];
+
+    // 初始化页面
+    document.addEventListener('DOMContentLoaded', function() {
+        // 初始化图表
+        initCharts();
+
+        // 初始化表格数据
+        renderTable(filteredData);
+
+        // 绑定事件监听
+        bindEvents();
+    });
+
+    // 初始化图表
+    function initCharts() {
+        // 1. 失业率趋势图
+        const trendCtx = document.getElementById('unemploymentTrendChart').getContext('2d');
+        const trendChart = new Chart(trendCtx, {
+            type: 'line',
+            data: {
+                labels: filteredData.map(item => item.date),
+                datasets: [
+                    {
+                        label: '全国城镇调查失业率(%)',
+                        data: filteredData.map(item => item.national),
+                        borderColor: '#165DFF',
+                        backgroundColor: 'rgba(22, 93, 255, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        fill: true
+                    },
+                    {
+                        label: '31个大城市城镇调查失业率(%)',
+                        data: filteredData.map(item => item.bigCity),
+                        borderColor: '#FF7D00',
+                        backgroundColor: 'rgba(255, 125, 0, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                        titleColor: '#1D2129',
+                        bodyColor: '#86909C',
+                        borderColor: '#E5E6EB',
+                        borderWidth: 1,
+                        padding: 10,
+                        boxPadding: 5,
+                        usePointStyle: true,
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.dataset.label}: ${context.raw}%`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            maxRotation: 0,
+                            autoSkip: true,
+                            maxTicksLimit: 12,
+                            font: {
+                                size: 10
+                            }
+                        }
+                    },
+                    y: {
+                        beginAtZero: false,
+                        min: 4.5,
+                        max: 6.5,
+                        grid: {
+                            color: '#F2F3F5'
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            },
+                            font: {
+                                size: 10
+                            }
+                        }
+                    }
+                },
+                interaction: {
+                    mode: 'nearest',
+                    axis: 'x',
+                    intersect: false
+                },
+                animation: {
+                    duration: 1000,
+                    easing: 'easeOutQuart'
+                }
+            }
+        });
+
+        // 2. 不同年龄段失业率对比
+        const ageCtx = document.getElementById('ageGroupChart').getContext('2d');
+        const ageChart = new Chart(ageCtx, {
+            type: 'line',
+            data: {
+                labels: filteredData.map(item => item.date),
+                datasets: [
+                    {
+                        label: '16-24岁失业率(%)',
+                        data: filteredData.map(item => item.youth),
+                        borderColor: '#F53F3F',
+                        backgroundColor: 'rgba(245, 63, 63, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        fill: true
+                    },
+                    {
+                        label: '25-29岁失业率(%)',
+                        data: filteredData.map(item => item.youngAdult),
+                        borderColor: '#9E55FF',
+                        backgroundColor: 'rgba(158, 85, 255, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        fill: true
+                    },
+                    {
+                        label: '30-59岁失业率(%)',
+                        data: filteredData.map(item => item.adult),
+                        borderColor: '#00B42A',
+                        backgroundColor: 'rgba(0, 180, 42, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                        titleColor: '#1D2129',
+                        bodyColor: '#86909C',
+                        borderColor: '#E5E6EB',
+                        borderWidth: 1,
+                        padding: 10,
+                        boxPadding: 5,
+                        usePointStyle: true,
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.dataset.label}: ${context.raw ? context.raw + '%' : '暂无数据'}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            maxRotation: 0,
+                            autoSkip: true,
+                            maxTicksLimit: 12,
+                            font: {
+                                size: 10
+                            }
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        max: 20,
+                        grid: {
+                            color: '#F2F3F5'
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            },
+                            font: {
+                                size: 10
+                            }
+                        }
+                    }
+                },
+                interaction: {
+                    mode: 'nearest',
+                    axis: 'x',
+                    intersect: false
+                },
+                animation: {
+                    duration: 1000,
+                    easing: 'easeOutQuart'
+                }
+            }
+        });
+
+        // 3. 本地vs外来户籍对比
+        const residenceCtx = document.getElementById('residenceChart').getContext('2d');
+        const residenceChart = new Chart(residenceCtx, {
+            type: 'line',
+            data: {
+                labels: filteredData.map(item => item.date),
+                datasets: [
+                    {
+                        label: '本地户籍失业率(%)',
+                        data: filteredData.map(item => item.local),
+                        borderColor: '#2E86AB',
+                        backgroundColor: 'rgba(46, 134, 171, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        fill: true
+                    },
+                    {
+                        label: '外来户籍失业率(%)',
+                        data: filteredData.map(item => item.migrant),
+                        borderColor: '#36AE7C',
+                        backgroundColor: 'rgba(54, 174, 124, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                        titleColor: '#1D2129',
+                        bodyColor: '#86909C',
+                        borderColor: '#E5E6EB',
+                        borderWidth: 1,
+                        padding: 10,
+                        boxPadding: 5,
+                        usePointStyle: true,
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.dataset.label}: ${context.raw}%`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            maxRotation: 0,
+                            autoSkip: true,
+                            maxTicksLimit: 12,
+                            font: {
+                                size: 10
+                            }
+                        }
+                    },
+                    y: {
+                        beginAtZero: false,
+                        min: 4,
+                        max: 6,
+                        grid: {
+                            color: '#F2F3F5'
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            },
+                            font: {
+                                size: 10
+                            }
+                        }
+                    }
+                },
+                interaction: {
+                    mode: 'nearest',
+                    axis: 'x',
+                    intersect: false
+                },
+                animation: {
+                    duration: 1000,
+                    easing: 'easeOutQuart'
+                }
+            }
+        });
+
+        // 4. 工作时间趋势图
+        const workHoursCtx = document.getElementById('workHoursChart').getContext('2d');
+        const workHoursChart = new Chart(workHoursCtx, {
+            type: 'line',
+            data: {
+                labels: filteredData.map(item => item.date),
+                datasets: [
+                    {
+                        label: '周平均工作时间(小时)',
+                        data: filteredData.map(item => item.workHours),
+                        borderColor: '#36CFC9',
+                        backgroundColor: 'rgba(54, 207, 201, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        fill: true,
+                        pointBackgroundColor: '#36CFC9',
+                        pointRadius: 3,
+                        pointHoverRadius: 5
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                        titleColor: '#1D2129',
+                        bodyColor: '#86909C',
+                        borderColor: '#E5E6EB',
+                        borderWidth: 1,
+                        padding: 10,
+                        boxPadding: 5,
+                        usePointStyle: true,
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.dataset.label}: ${context.raw}小时`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            maxRotation: 0,
+                            autoSkip: true,
+                            maxTicksLimit: 12,
+                            font: {
+                                size: 10
+                            }
+                        }
+                    },
+                    y: {
+                        beginAtZero: false,
+                        min: 47,
+                        max: 50,
+                        grid: {
+                            color: '#F2F3F5'
+                        },
+                        ticks: {
+                            font: {
+                                size: 10
+                            }
+                        }
+                    }
+                },
+                interaction: {
+                    mode: 'nearest',
+                    axis: 'x',
+                    intersect: false
+                },
+                animation: {
+                    duration: 1000,
+                    easing: 'easeOutQuart'
+                }
+            }
+        });
+
+        // 存储图表实例，用于后续更新
+        window.appCharts = {
+            trendChart,
+            ageChart,
+            residenceChart,
+            workHoursChart
+        };
+    }
+
+    // 渲染表格数据
+    function renderTable(data) {
+        const tableBody = document.getElementById('dataTableBody');
+        tableBody.innerHTML = '';
+
+        if (data.length === 0) {
+            const emptyRow = document.createElement('tr');
+            emptyRow.innerHTML = '<td colspan="5" class="py-8 text-center text-gray-400">暂无匹配数据</td>';
+            tableBody.appendChild(emptyRow);
+            return;
+        }
+
+        data.forEach((item, index) => {
+            const row = document.createElement('tr');
+            row.className = index % 2 === 0 ? 'border-b border-gray-100' : 'bg-gray-50 border-b border-gray-100';
+
+            row.innerHTML = `
+          <td class="py-3 px-4 font-medium">${item.date}</td>
+          <td class="py-3 px-4 text-right">${item.national}%</td>
+          <td class="py-3 px-4 text-right">${item.bigCity}%</td>
+          <td class="py-3 px-4 text-right">${item.youth ? item.youth + '%' : '-'}</td>
+          <td class="py-3 px-4 text-right">${item.workHours}小时</td>
+        `;
+
+            tableBody.appendChild(row);
+        });
+    }
+
+    // 绑定事件监听
+    function bindEvents() {
+        // 年份筛选
+        document.getElementById('yearFilter').addEventListener('change', function(e) {
+            currentYear = e.target.value;
+            filterData();
+        });
+
+        // 搜索功能
+        document.getElementById('searchData').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.trim().toLowerCase();
+            if (searchTerm) {
+                const searchedData = filteredData.filter(item =>
+                    item.date.toLowerCase().includes(searchTerm)
+                );
+                renderTable(searchedData);
+            } else {
+                renderTable(filteredData);
+            }
+        });
+
+        // 图表图例按钮点击事件
+        document.querySelectorAll('.chart-legend-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                this.classList.toggle('bg-opacity-20');
+                // 这里可以添加系列显示/隐藏的逻辑
+            });
+        });
+    }
+
+    // 筛选数据
+    function filterData() {
+        if (currentYear === 'all') {
+            filteredData = [...rawData];
+        } else {
+            filteredData = rawData.filter(item => item.date.startsWith(currentYear));
+        }
+
+        // 更新图表数据
+        updateCharts();
+
+        // 更新表格数据
+        renderTable(filteredData);
+
+        // 更新关键指标卡片（显示最新数据）
+        updateKeyIndicators();
+    }
+
+    // 更新图表数据
+    function updateCharts() {
+        const { trendChart, ageChart, residenceChart, workHoursChart } = window.appCharts;
+
+        // 更新x轴标签
+        const labels = filteredData.map(item => item.date);
+
+        // 更新失业率趋势图
+        trendChart.data.labels = labels;
+        trendChart.data.datasets[0].data = filteredData.map(item => item.national);
+        trendChart.data.datasets[1].data = filteredData.map(item => item.bigCity);
+        trendChart.update();
+
+        // 更新年龄段对比图
+        ageChart.data.labels = labels;
+        ageChart.data.datasets[0].data = filteredData.map(item => item.youth);
+        ageChart.data.datasets[1].data = filteredData.map(item => item.youngAdult);
+        ageChart.data.datasets[2].data = filteredData.map(item => item.adult);
+        ageChart.update();
+
+        // 更新户籍对比图
+        residenceChart.data.labels = labels;
+        residenceChart.data.datasets[0].data = filteredData.map(item => item.local);
+        residenceChart.data.datasets[1].data = filteredData.map(item => item.migrant);
+        residenceChart.update();
+
+        // 更新工作时间图
+        workHoursChart.data.labels = labels;
+        workHoursChart.data.datasets[0].data = filteredData.map(item => item.workHours);
+        workHoursChart.update();
+    }
+
+    // 更新关键指标卡片
+    function updateKeyIndicators() {
+        if (filteredData.length === 0) return;
+
+        // 获取最新数据（数组最后一项）
+        const latestData = filteredData[filteredData.length - 1];
+
+        // 获取上一个月数据
+        const prevData = filteredData.length > 1 ? filteredData[filteredData.length - 2] : null;
+
+        // 更新全国城镇失业率
+        document.getElementById('nationalRate').textContent = latestData.national + '%';
+
+        // 更新31个大城市失业率
+        document.getElementById('bigCityRate').textContent = latestData.bigCity + '%';
+
+        // 更新16-24岁失业率
+        document.getElementById('youthRate').textContent = latestData.youth ? latestData.youth + '%' : '暂无数据';
+
+        // 更新周平均工作时间
+        document.getElementById('workHours').textContent = latestData.workHours + '小时';
+    }
+</script>
+</body>
+</html>

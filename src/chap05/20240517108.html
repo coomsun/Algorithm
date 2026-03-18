@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>居民消费价格指数（CPI）动态仪表盘</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        body {
+            font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: #fff;
+            min-height: 100vh;
+        }
+        h1 {
+            text-align: center;
+            color: #fff;
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 20px;
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+        .chart-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .chart-container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+        }
+        .chart-title {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            color: #fff;
+            text-align: center;
+            font-weight: bold;
+        }
+        .chart-container canvas {
+            width: 100% !important;
+            height: 300px !important;
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+            gap: 15px;
+        }
+        .control-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+        }
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+        .info-panel {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 20px auto;
+            max-width: 1200px;
+            text-align: center;
+        }
+        .info-panel p {
+            margin: 5px 0;
+            font-size: 1.1rem;
+        }
+        @media (max-width: 600px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            h1 {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<h1>📊 居民消费价格指数（CPI）动态仪表盘</h1>
+
+<div class="controls">
+    <button class="control-btn" onclick="updateAllCharts()">🔄 刷新数据</button>
+    <button class="control-btn" onclick="toggleTheme()">🌙/☀️ 主题切换</button>
+</div>
+
+<div class="info-panel">
+    <p>📈 数据更新至 2025年11月 | <span id="latest-data">总体CPI: 101.8</span></p>
+    <p>💡 点击图表可查看详细信息 | 滚动查看所有图表</p>
+</div>
+
+<div class="dashboard">
+    <div class="chart-container">
+        <div class="chart-title">📈 总体居民消费价格指数（CPI）趋势</div>
+        <div id="chart1" style="width: 100%; height: 300px;"></div>
+    </div>
+    <div class="chart-container">
+        <div class="chart-title">🍎 食品烟酒类 CPI 趋势</div>
+        <div id="chart2" style="width: 100%; height: 300px;"></div>
+    </div>
+    <div class="chart-container">
+        <div class="chart-title">📊 2025年11月各类别 CPI（同比）</div>
+        <div id="chart3" style="width: 100%; height: 300px;"></div>
+    </div>
+    <div class="chart-container">
+        <div class="chart-title">🚗 交通通信类 CPI（持续通缩）</div>
+        <div id="chart4" style="width: 100%; height: 300px;"></div>
+    </div>
+    <div class="chart-container">
+        <div class="chart-title">🛍️ 其他用品及服务 CPI（显著通胀）</div>
+        <div id="chart5" style="width: 100%; height: 300px;"></div>
+    </div>
+    <div class="chart-container">
+        <div class="chart-title">🌡️ CPI 热力图（颜色越深表示越高）</div>
+        <div id="chart6" style="width: 100%; height: 300px;"></div>
+    </div>
+</div>
+
+<script>
+    // 数据：时间轴（最近36个月，从2022年12月到2025年11月）
+    const months = [
+        "2022-12","2023-01","2023-02","2023-03","2023-04","2023-05",
+        "2023-06","2023-07","2023-08","2023-09","2023-10","2023-11",
+        "2023-12","2024-01","2024-02","2024-03","2024-04","2024-05",
+        "2024-06","2024-07","2024-08","2024-09","2024-10","2024-11",
+        "2024-12","2025-01","2025-02","2025-03","2025-04","2025-05",
+        "2025-06","2025-07","2025-08","2025-09","2025-10","2025-11"
+    ].reverse(); // 原始数据是从2025-11开始，所以 reverse 后为时间正序
+
+    // 指标数据（按列顺序，与 months 对应）
+    const data = {
+        total: [100.7,100.2,99.7,99.6,100,100.1,99.9,99.9,99.9,99.3,100.5,100.1,100.2,100.3,100.4,100.6,100.5,100.2,100.3,100.3,100.1,100.7,99.2,99.7,99.5,99.8,100,100.1,99.7,100,100.2,100.1,100.7,101,102.1,101.8].reverse(),
+        food: [100.3,98.4,97.4,97.5,99.2,100.1,100.1,100.3,99.4,98.1,100.6,100,100.9,102,102.3,102.1,100.2,98.9,99,98.6,98.6,99.9,96.4,98,97.8,97.9,98.5,99.5,99.5,102,101.2,100.8,102.1,102.1,104.7,103.7].reverse(),
+        clothing: [101.9,101.7,101.7,101.8,101.7,101.6,101.5,101.3,101.3,101.2,101.1,101.2,101.1,101.1,101.3,101.4,101.5,101.5,101.6,101.6,101.6,101.6,101.6,101.4,101.3,101.1,101.1,101.1,101,100.9,100.9,100.9,100.8,100.7,100.5,100.5].reverse(),
+        housing: [100,100.1,100.1,100.1,100.1,100.1,100.1,100.1,100.1,100.1,100.1,100.1,99.9,99.9,99.9,100,100.1,100.2,100.2,100.2,100.2,100.2,100.3,100.3,100.3,100.3,100.2,100.1,100.1,100,99.8,99.8,99.7,99.9,99.9,99.8].reverse(),
+        household: [102.1,101.9,102.2,101.8,101.2,100.7,100.1,100.2,100.6,99.3,98.9,99.3,99.7,100.1,100.1,100.2,100.7,100.9,100.8,101.4,101,100.5,101,100,99.5,99.4,99.6,99.5,99.8,99.5,99.9,100.1,100.7,101.4,101.6,101.5].reverse(),
+        transport: [97.7,98.5,98,97.6,96.9,96.3,95.7,96.1,97.4,97.5,99.4,97.8,96.4,95.2,95.9,97.3,99.4,99.7,99.8,100.1,98.7,99.6,97.6,97.8,97.6,99.1,98.7,97.9,95.3,93.5,96.1,96.7,98.1,100.1,102,102.8].reverse(),
+        edu: [100.8,100.9,100.8,101,100.9,101,100.9,100.7,100.8,99.5,101.7,100.9,101,100.8,100.6,101.3,101.7,101.7,101.7,101.8,101.8,103.9,101.3,101.8,101.8,102.3,102.5,102.5,102.4,101.5,101.7,101.9,101.4,101.2,102.4,101.4].reverse(),
+        health: [101.6,101.4,101.1,100.9,100.5,100.4,100.3,100.2,100.1,100.2,100.7,100.9,101.1,101.1,101.2,101.3,101.4,101.5,101.5,101.6,101.5,101.5,101.3,101.4,101.3,101.3,101.3,101.2,101.2,101.1,101.1,101,101,101,100.8,100.6].reverse(),
+        other: [114.2,112.8,109.9,108.6,108,108.1,107.3,106.6,106.2,106.5,105.4,104.9,105.2,104.7,103.5,103.4,104,104,103.6,103.8,102.7,103,102.9,102.9,103,103.6,103.9,103.8,104.1,102.4,103.1,103.5,102.5,102.6,103.1,102.8].reverse()
+    };
+
+    const categories = [
+        { name: '总体CPI', key: 'total' },
+        { name: '食品烟酒', key: 'food' },
+        { name: '衣着', key: 'clothing' },
+        { name: '居住', key: 'housing' },
+        { name: '生活用品及服务', key: 'household' },
+        { name: '交通通信', key: 'transport' },
+        { name: '教育文化娱乐', key: 'edu' },
+        { name: '医疗保健', key: 'health' },
+        { name: '其他用品及服务', key: 'other' }
+    ];
+
+    // 生成渐变色
+    function getGradientColor(color) {
+        return {
+            type: 'linear',
+            x: 0, y: 0, x2: 0, y2: 1,
+            colorStops: [
+                { offset: 0, color: color + '80' }, // 透明度50%
+                { offset: 1, color: color + '00' }  // 透明
+            ]
+        };
+    }
+
+    // 1. 总体 CPI 趋势
+    const chart1 = echarts.init(document.getElementById('chart1'));
+    chart1.setOption({
+        title: {
+            text: '总体CPI趋势',
+            left: 'center',
+            textStyle: { color: '#fff', fontSize: 16 }
+        },
+        tooltip: {
+            trigger: 'axis',
+            backgroundColor: 'rgba(0,0,0,0.8)',
+            borderColor: '#2a5298',
+            textStyle: { color: '#fff' }
+        },
+        xAxis: {
+            type: 'category',
+            data: months,
+            axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+            axisLabel: { color: 'rgba(255,255,255,0.7)' },
+            axisTick: { lineStyle: { color: 'rgba(255,255,255,0.3)' } }
+        },
+        yAxis: {
+            type: 'value',
+            name: 'CPI（上年同月=100）',
+            axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+            axisLabel: { color: 'rgba(255,255,255,0.7)' },
+            splitLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } }
+        },
+        series: [{
+            data: data.total,
+            type: 'line',
+            smooth: true,
+            symbolSize: 8,
+            lineStyle: {
+                color: '#4CAF50',
+                width: 3
+            },
+            areaStyle: { color: getGradientColor('#4CAF50') },
+            itemStyle: {
+                color: '#4CAF50',
+                borderColor: '#fff',
+                borderWidth: 2
+            }
+        }],
+        animationDuration: 2000
+    });
+
+    // 2. 食品烟酒类 CPI
+    const chart2 = echarts.init(document.getElementById('chart2'));
+    chart2.setOption({
+        title: {
+            text: '食品烟酒CPI趋势',
+            left: 'center',
+            textStyle: { color: '#fff', fontSize: 16 }
+        },
+        tooltip: {
+            trigger: 'axis',
+            backgroundColor: 'rgba(0,0,0,0.8)',
+            borderColor: '#2a5298',
+            textStyle: { color: '#fff' }
+        },
+        xAxis: {
+            type: 'category',
+            data: months,
+            axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+            axisLabel: { color: 'rgba(255,255,255,0.7)' },
+            axisTick: { lineStyle: { color: 'rgba(255,255,255,0.3)' } }
+        },
+        yAxis: {
+            type: 'value',
+            axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+            axisLabel: { color: 'rgba(255,255,255,0.7)' },
+            splitLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } }
+        },
+        series: [{
+            data: data.food,
+            type: 'line',
+            smooth: true,
+            symbolSize: 8,
+            lineStyle: {
+                color: '#FF5722',
+                width: 3
+            },
+            areaStyle: { color: getGradientColor('#FF5722') },
+            itemStyle: {
+                color: '#FF5722',
+                borderColor: '#fff',
+                borderWidth: 2
+            }
+        }],
+        animationDuration: 2000
+    });
+
+    // 3. 最新月度（2025-11）各类别 CPI 柱状图
+    const latestValues = categories.map(cat => ({
+        name: cat.name,
+        value: data[cat.key][data[cat.key].length - 1] // 最后一个值即2025-11
+    }));
+    const chart3 = echarts.init(document.getElementById('chart3'));
+    chart3.setOption({
+        title: {
+            text: '2025年11月各类别CPI',
+            left: 'center',
+            textStyle: { color: '#fff', fontSize: 16 }
+        },
+        tooltip: {
+            trigger: 'axis',
+            backgroundColor: 'rgba(0,0,0,0.8)',
+            borderColor: '#2a5298',
+            textStyle: { color: '#fff' }
+        },
+        xAxis: {
+            type: 'category',
+            data: latestValues.map(v => v.name),
+            axisLabel: {
+                color: 'rgba(255,255,255,0.7)',
+                rotate: 30,
+                fontSize: 12
+            },
+            axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+            axisTick: { lineStyle: { color: 'rgba(255,255,255,0.3)' } }
+        },
+        yAxis: {
+            type: 'value',
+            axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+            axisLabel: { color: 'rgba(255,255,255,0.7)' },
+            splitLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } }
+        },
+        series: [{
+            type: 'bar',
+            data: latestValues.map(v => v.value),
+            itemStyle: {
+                color: {
+                    type: 'linear',
+                    x: 0, y: 0, x2: 0, y2: 1,
+                    colorStops: [
+                        { offset: 0, color: '#2196F3' },
+                        { offset: 1, color: '#0D47A1' }
+                    ]
+                },
+                borderRadius: [4, 4, 0, 0]
+            },
+            emphasis: {
+                itemStyle: {
+                    color: {
+                        type: 'linear',
+                        x: 0, y: 0, x2: 0, y2: 1,
+                        colorStops: [
+                            { offset: 0, color: '#42A5F5' },
+                            { offset: 1, color: '#1565C0' }
+                        ]
+                    }
+                }
+            }
+        }],
+        animationDuration: 2000
+    });
+
+    // 4. 交通通信类 CPI（通缩明显）
+    const chart4 = echarts.init(document.getElementById('chart4'));
+    chart4.setOption({
+        title: {
+            text: '交通通信CPI趋势',
+            left: 'center',
+            textStyle: { color: '#fff', fontSize: 16 }
+        },
+        tooltip: {
+            trigger: 'axis',
+            backgroundColor: 'rgba(0,0,0,0.8)',
+            borderColor: '#2a5298',
+            textStyle: { color: '#fff' }
+        },
+        xAxis: {
+            type: 'category',
+            data: months,
+            axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+            axisLabel: { color: 'rgba(255,255,255,0.7)' },
+            axisTick: { lineStyle: { color: 'rgba(255,255,255,0.3)' } }
+        },
+        yAxis: {
+            type: 'value',
+            axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+            axisLabel: { color: 'rgba(255,255,255,0.7)' },
+            splitLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } }
+        },
+        series: [{
+            data: data.transport,
+            type: 'line',
+            smooth: true,
+            symbolSize: 8,
+            lineStyle: {
+                color: '#2196F3',
+                width: 3
+            },
+            areaStyle: { color: getGradientColor('#2196F3') },
+            itemStyle: {
+                color: '#2196F3',
+                borderColor: '#fff',
+                borderWidth: 2
+            }
+        }],
+        animationDuration: 2000
+    });
+
+    // 5. 其他用品及服务（高通胀）
+    const chart5 = echarts.init(document.getElementById('chart5'));
+    chart5.setOption({
+        title: {
+            text: '其他用品及服务CPI趋势',
+            left: 'center',
+            textStyle: { color: '#fff', fontSize: 16 }
+        },
+        tooltip: {
+            trigger: 'axis',
+            backgroundColor: 'rgba(0,0,0,0.8)',
+            borderColor: '#2a5298',
+            textStyle: { color: '#fff' }
+        },
+        xAxis: {
+            type: 'category',
+            data: months,
+            axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+            axisLabel: { color: 'rgba(255,255,255,0.7)' },
+            axisTick: { lineStyle: { color: 'rgba(255,255,255,0.3)' } }
+        },
+        yAxis: {
+            type: 'value',
+            axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+            axisLabel: { color: 'rgba(255,255,255,0.7)' },
+            splitLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } }
+        },
+        series: [{
+            data: data.other,
+            type: 'line',
+            smooth: true,
+            symbolSize: 8,
+            lineStyle: {
+                color: '#FF9800',
+                width: 3
+            },
+            areaStyle: { color: getGradientColor('#FF9800') },
+            itemStyle: {
+                color: '#FF9800',
+                borderColor: '#fff',
+                borderWidth: 2
+            }
+        }],
+        animationDuration: 2000
+    });
+
+    // 6. 热力图：所有类别 x 时间
+    const heatmapData = [];
+    categories.forEach((cat, i) => {
+        data[cat.key].forEach((value, j) => {
+            heatmapData.push([j, i, value]);
+        });
+    });
+
+    const chart6 = echarts.init(document.getElementById('chart6'));
+    chart6.setOption({
+        title: {
+            text: 'CPI热力图',
+            left: 'center',
+            textStyle: { color: '#fff', fontSize: 16 }
+        },
+        tooltip: {
+            position: 'top',
+            backgroundColor: 'rgba(0,0,0,0.8)',
+            borderColor: '#2a5298',
+            textStyle: { color: '#fff' }
+        },
+        grid: {
+            height: '70%',
+            y: '15%',
+            borderColor: 'rgba(255,255,255,0.2)'
+        },
+        xAxis: {
+            type: 'category',
+            data: months,
+            splitArea: { show: true },
+            axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+            axisLabel: {
+                color: 'rgba(255,255,255,0.7)',
+                fontSize: 10,
+                rotate: 45
+            }
+        },
+        yAxis: {
+            type: 'category',
+            data: categories.map(c => c.name),
+            splitArea: { show: true },
+            axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+            axisLabel: { color: 'rgba(255,255,255,0.7)' }
+        },
+        visualMap: {
+            min: 93,
+            max: 115,
+            calculable: true,
+            orient: 'horizontal',
+            left: 'center',
+            bottom: '0%',
+            inRange: {
+                color: ['#313695', '#4575b4', '#74add1', '#abd9e9', '#e0f3f8', '#ffffcc', '#fee090', '#fdae61', '#f46d43', '#d73027', '#a50026']
+            },
+            textStyle: { color: '#fff' }
+        },
+        series: [{
+            type: 'heatmap',
+            data: heatmapData,
+            label: { show: false },
+            itemStyle: {
+                borderColor: '#fff',
+                borderWidth: 0.5
+            }
+        }],
+        animationDuration: 3000
+    });
+
+    // 响应式调整
+    window.addEventListener('resize', () => {
+        chart1.resize();
+        chart2.resize();
+        chart3.resize();
+        chart4.resize();
+        chart5.resize();
+        chart6.resize();
+    });
+
+    // 更新所有图表的函数
+    function updateAllCharts() {
+        // 重新初始化所有图表以应用新数据
+        chart1.setOption({
+            series: [{
+                data: data.total,
+                type: 'line',
+                smooth: true,
+                symbolSize: 8,
+                lineStyle: {
+                    color: '#4CAF50',
+                    width: 3
+                },
+                areaStyle: { color: getGradientColor('#4CAF50') },
+                itemStyle: {
+                    color: '#4CAF50',
+                    borderColor: '#fff',
+                    borderWidth: 2
+                }
+            }]
+        });
+
+        chart2.setOption({
+            series: [{
+                data: data.food,
+                type: 'line',
+                smooth: true,
+                symbolSize: 8,
+                lineStyle: {
+                    color: '#FF5722',
+                    width: 3
+                },
+                areaStyle: { color: getGradientColor('#FF5722') },
+                itemStyle: {
+                    color: '#FF5722',
+                    borderColor: '#fff',
+                    borderWidth: 2
+                }
+            }]
+        });
+
+        chart3.setOption({
+            series: [{
+                type: 'bar',
+                data: latestValues.map(v => v.value),
+                itemStyle: {
+                    color: {
+                        type: 'linear',
+                        x: 0, y: 0, x2: 0, y2: 1,
+                        colorStops: [
+                            { offset: 0, color: '#2196F3' },
+                            { offset: 1, color: '#0D47A1' }
+                        ]
+                    },
+                    borderRadius: [4, 4, 0, 0]
+                }
+            }]
+        });
+
+        chart4.setOption({
+            series: [{
+                data: data.transport,
+                type: 'line',
+                smooth: true,
+                symbolSize: 8,
+                lineStyle: {
+                    color: '#2196F3',
+                    width: 3
+                },
+                areaStyle: { color: getGradientColor('#2196F3') },
+                itemStyle: {
+                    color: '#2196F3',
+                    borderColor: '#fff',
+                    borderWidth: 2
+                }
+            }]
+        });
+
+        chart5.setOption({
+            series: [{
+                data: data.other,
+                type: 'line',
+                smooth: true,
+                symbolSize: 8,
+                lineStyle: {
+                    color: '#FF9800',
+                    width: 3
+                },
+                areaStyle: { color: getGradientColor('#FF9800') },
+                itemStyle: {
+                    color: '#FF9800',
+                    borderColor: '#fff',
+                    borderWidth: 2
+                }
+            }]
+        });
+
+        chart6.setOption({
+            series: [{
+                type: 'heatmap',
+                data: heatmapData,
+                label: { show: false },
+                itemStyle: {
+                    borderColor: '#fff',
+                    borderWidth: 0.5
+                }
+            }]
+        });
+
+        // 更新最新数据信息
+        document.getElementById('latest-data').textContent = `总体CPI: ${data.total[data.total.length - 1]}`;
+    }
+
+    // 主题切换函数
+    function toggleTheme() {
+        const body = document.body;
+        if (body.style.background.includes('1e3c72')) {
+            // 切换到浅色主题
+            body.style.background = 'linear-gradient(135deg, #f5f7fa, #c3cfe2)';
+            body.style.color = '#333';
+
+            // 更新图表主题
+            chart1.setOption({
+                xAxis: {
+                    axisLine: { lineStyle: { color: '#333' } },
+                    axisLabel: { color: '#333' },
+                    axisTick: { lineStyle: { color: '#333' } }
+                },
+                yAxis: {
+                    axisLine: { lineStyle: { color: '#333' } },
+                    axisLabel: { color: '#333' },
+                    splitLine: { lineStyle: { color: '#e0e0e0' } }
+                }
+            });
+
+            chart2.setOption({
+                xAxis: {
+                    axisLine: { lineStyle: { color: '#333' } },
+                    axisLabel: { color: '#333' },
+                    axisTick: { lineStyle: { color: '#333' } }
+                },
+                yAxis: {
+                    axisLine: { lineStyle: { color: '#333' } },
+                    axisLabel: { color: '#333' },
+                    splitLine: { lineStyle: { color: '#e0e0e0' } }
+                }
+            });
+
+            chart3.setOption({
+                xAxis: {
+                    axisLine: { lineStyle: { color: '#333' } },
+                    axisLabel: { color: '#333' },
+                    axisTick: { lineStyle: { color: '#333' } }
+                },
+                yAxis: {
+                    axisLine: { lineStyle: { color: '#333' } },
+                    axisLabel: { color: '#333' },
+                    splitLine: { lineStyle: { color: '#e0e0e0' } }
+                }
+            });
+
+            chart4.setOption({
+                xAxis: {
+                    axisLine: { lineStyle: { color: '#333' } },
+                    axisLabel: { color: '#333' },
+                    axisTick: { lineStyle: { color: '#333' } }
+                },
+                yAxis: {
+                    axisLine: { lineStyle: { color: '#333' } },
+                    axisLabel: { color: '#333' },
+                    splitLine: { lineStyle: { color: '#e0e0e0' } }
+                }
+            });
+
+            chart5.setOption({
+                xAxis: {
+                    axisLine: { lineStyle: { color: '#333' } },
+                    axisLabel: { color: '#333' },
+                    axisTick: { lineStyle: { color: '#333' } }
+                },
+                yAxis: {
+                    axisLine: { lineStyle: { color: '#333' } },
+                    axisLabel: { color: '#333' },
+                    splitLine: { lineStyle: { color: '#e0e0e0' } }
+                }
+            });
+
+            chart6.setOption({
+                xAxis: {
+                    axisLine: { lineStyle: { color: '#333' } },
+                    axisLabel: { color: '#333' },
+                    axisTick: { lineStyle: { color: '#333' } }
+                },
+                yAxis: {
+                    axisLine: { lineStyle: { color: '#333' } },
+                    axisLabel: { color: '#333' },
+                    splitLine: { lineStyle: { color: '#e0e0e0' } }
+                }
+            });
+        } else {
+            // 切换回深色主题
+            body.style.background = 'linear-gradient(135deg, #1e3c72, #2a5298)';
+            body.style.color = '#fff';
+
+            // 更新图表主题
+            chart1.setOption({
+                xAxis: {
+                    axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.7)' },
+                    axisTick: { lineStyle: { color: 'rgba(255,255,255,0.3)' } }
+                },
+                yAxis: {
+                    axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.7)' },
+                    splitLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } }
+                }
+            });
+
+            chart2.setOption({
+                xAxis: {
+                    axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.7)' },
+                    axisTick: { lineStyle: { color: 'rgba(255,255,255,0.3)' } }
+                },
+                yAxis: {
+                    axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.7)' },
+                    splitLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } }
+                }
+            });
+
+            chart3.setOption({
+                xAxis: {
+                    axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.7)' },
+                    axisTick: { lineStyle: { color: 'rgba(255,255,255,0.3)' } }
+                },
+                yAxis: {
+                    axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.7)' },
+                    splitLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } }
+                }
+            });
+
+            chart4.setOption({
+                xAxis: {
+                    axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.7)' },
+                    axisTick: { lineStyle: { color: 'rgba(255,255,255,0.3)' } }
+                },
+                yAxis: {
+                    axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.7)' },
+                    splitLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } }
+                }
+            });
+
+            chart5.setOption({
+                xAxis: {
+                    axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.7)' },
+                    axisTick: { lineStyle: { color: 'rgba(255,255,255,0.3)' } }
+                },
+                yAxis: {
+                    axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.7)' },
+                    splitLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } }
+                }
+            });
+
+            chart6.setOption({
+                xAxis: {
+                    axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.7)' },
+                    axisTick: { lineStyle: { color: 'rgba(255,255,255,0.3)' } }
+                },
+                yAxis: {
+                    axisLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.7)' },
+                    splitLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } }
+                }
+            });
+        }
+    }
+
+    // 初始化最新数据信息
+    document.getElementById('latest-data').textContent = `总体CPI: ${data.total[data.total.length - 1]}`;
+</script>
+</body>
+</html>

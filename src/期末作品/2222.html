@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>房地产投资累计数据统计分析（2024-2025）</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1E40AF',
+                        secondary: '#3B82F6',
+                        accent: '#60A5FA',
+                        neutral: '#F3F4F6',
+                        dark: '#1F2937',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .card-shadow {
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            }
+            .card-hover {
+                transition: all 0.3s ease;
+            }
+            .card-hover:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+            }
+            .gradient-bg {
+                background: linear-gradient(135deg, #1E40AF 0%, #3B82F6 100%);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-dark">
+<!-- 顶部导航栏 -->
+<header class="gradient-bg text-white py-4 px-6 shadow-md">
+    <div class="container mx-auto flex flex-col md:flex-row justify-between items-center">
+        <div class="flex items-center mb-4 md:mb-0">
+            <<i class="fa fa-bar-chart text-2xl mr-3"></</i>
+            <h1 class="text-xl md:text-2xl font-bold">房地产投资累计数据统计分析</h1>
+        </div>
+        <div class="text-sm opacity-90">
+            <p>数据来源：国家统计局</p>
+            <p>统计周期：2024年12月 - 2025年11月</p>
+        </div>
+    </div>
+</header>
+
+<!-- 主要内容区 -->
+<main class="container mx-auto py-8 px-4">
+    <!-- 核心指标卡片 -->
+    <section class="mb-10">
+        <h2 class="text-xl font-bold mb-6 flex items-center">
+            <<i class="fa fa-dashboard text-primary mr-2"></</i>核心投资指标（2025年11月累计）
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- 总投资卡片 -->
+            <div class="bg-white rounded-xl p-6 card-shadow card-hover">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <p class="text-gray-500 text-sm">房地产投资累计值</p>
+                        <h3 class="text-2xl font-bold mt-1">78,590.9 亿元</h3>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-primary">
+                        <<i class="fa fa-building text-xl"></</i>
+                    </div>
+                </div>
+                <div class="flex items-center text-red-500 text-sm">
+                    <<i class="fa fa-arrow-down mr-1"></</i>
+                    <span>15.9% 同比下降</span>
+                </div>
+            </div>
+
+            <!-- 住宅投资卡片 -->
+            <div class="bg-white rounded-xl p-6 card-shadow card-hover">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <p class="text-gray-500 text-sm">住宅投资累计值</p>
+                        <h3 class="text-2xl font-bold mt-1">60,432.46 亿元</h3>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center text-green-600">
+                        <<i class="fa fa-home text-xl"></</i>
+                    </div>
+                </div>
+                <div class="flex items-center text-red-500 text-sm">
+                    <<i class="fa fa-arrow-down mr-1"></</i>
+                    <span>15.0% 同比下降</span>
+                </div>
+            </div>
+
+            <!-- 土地购置费卡片 -->
+            <div class="bg-white rounded-xl p-6 card-shadow card-hover">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <p class="text-gray-500 text-sm">土地购置费累计值</p>
+                        <h3 class="text-2xl font-bold mt-1">30,172.57 亿元</h3>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center text-yellow-600">
+                        <<i class="fa fa-map-marker text-xl"></</i>
+                    </div>
+                </div>
+                <div class="flex items-center text-red-500 text-sm">
+                    <<i class="fa fa-arrow-down mr-1"></</i>
+                    <span>13.0% 同比下降</span>
+                </div>
+            </div>
+
+            <!-- 计划总投资卡片 -->
+            <div class="bg-white rounded-xl p-6 card-shadow card-hover">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <p class="text-gray-500 text-sm">计划总投资累计值</p>
+                        <h3 class="text-2xl font-bold mt-1">908,172.54 亿元</h3>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-purple-100 flex items-center justify-center text-purple-600">
+                        <<i class="fa fa-calendar-check-o text-xl"></</i>
+                    </div>
+                </div>
+                <div class="flex items-center text-red-500 text-sm">
+                    <<i class="fa fa-arrow-down mr-1"></</i>
+                    <span>4.9% 同比下降</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 图表区域 -->
+    <section class="mb-10 grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- 投资趋势图 -->
+        <div class="bg-white rounded-xl p-6 card-shadow">
+            <h3 class="text-lg font-bold mb-4 flex items-center">
+                <<i class="fa fa-line-chart text-primary mr-2"></</i>主要投资指标趋势（2025年1-11月）
+            </h3>
+            <div class="h-80">
+                <canvas id="investmentTrendChart"></canvas>
+            </div>
+        </div>
+
+        <!-- 投资结构占比图 -->
+        <div class="bg-white rounded-xl p-6 card-shadow">
+            <h3 class="text-lg font-bold mb-4 flex items-center">
+                <<i class="fa fa-pie-chart text-primary mr-2"></</i>房地产投资结构占比（2025年11月）
+            </h3>
+            <div class="h-80">
+                <canvas id="investmentStructureChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- 增长率分析 -->
+    <section class="mb-10">
+        <h2 class="text-xl font-bold mb-6 flex items-center">
+            <<i class="fa fa-percent text-primary mr-2"></</i>投资累计增长率对比
+        </h2>
+        <div class="bg-white rounded-xl p-6 card-shadow">
+            <div class="h-80">
+                <canvas id="growthRateChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- 详细数据表格 -->
+    <section>
+        <h2 class="text-xl font-bold mb-6 flex items-center">
+            <<i class="fa fa-table text-primary mr-2"></</i>详细数据统计
+        </h2>
+        <div class="bg-white rounded-xl overflow-hidden card-shadow">
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                    <tr class="bg-gray-50">
+                        <<th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">指标名称</</th>
+                        <<th class="px-6 py-4 text-right text-sm font-semibold text-gray-700">2025年11月</</th>
+                        <<th class="px-6 py-4 text-right text-sm font-semibold text-gray-700">2025年1月</</th>
+                        <<th class="px-6 py-4 text-right text-sm font-semibold text-gray-700">2024年12月</</th>
+                        <<th class="px-6 py-4 text-right text-sm font-semibold text-gray-700">增长率(%)</</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-6 py-4 text-sm text-gray-900">房地产投资累计值(亿元)</td>
+                        <td class="px-6 py-4 text-sm text-gray-900 text-right">78,590.90</td>
+                        <td class="px-6 py-4 text-sm text-gray-900 text-right">10,719.74</td>
+                        <td class="px-6 py-4 text-sm text-gray-900 text-right">100,280.21</td>
+                        <td class="px-6 py-4 text-sm text-red-500 text-right">-15.9</td>
+                    </tr>
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-6 py-4 text-sm text-gray-900">房地产住宅投资累计值(亿元)</td>
+                        <td class="px-6 py-4 text-sm text-gray-900 text-right">60,432.46</td>
+                        <td class="px-6 py-4 text-sm text-gray-900 text-right">8,055.71</td>
+                        <td class="px-6 py-4 text-sm text-gray-900 text-right">76,039.94</td>
+                        <td class="px-6 py-4 text-sm text-red-500 text-right">-15.0</td>
+                    </tr>
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-6 py-4 text-sm text-gray-900">房地产土地购置费累计值(亿元)</td>
+                        <td class="px-6 py-4 text-sm text-gray-900 text-right">30,172.57</td>
+                        <td class="px-6 py-4 text-sm text-gray-900 text-right">3,722.71</td>
+                        <td class="px-6 py-4 text-sm text-gray-900 text-right">35,655.24</td>
+                        <td class="px-6 py-4 text-sm text-red-500 text-right">-13.0</td>
+                    </tr>
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-6 py-4 text-sm text-gray-900">房地产商业营业用房投资累计值(亿元)</td>
+                        <td class="px-6 py-4 text-sm text-gray-900 text-right">5,603.35</td>
+                        <td class="px-6 py-4 text-sm text-gray-900 text-right">781.94</td>
+                        <td class="px-6 py-4 text-sm text-gray-900 text-right">6,943.97</td>
+                        <td class="px-6 py-4 text-sm text-red-500 text-right">-12.5</td>
+                    </tr>
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-6 py-4 text-sm text-gray-900">房地产办公楼投资累计值(亿元)</td>
+                        <td class="px-6 py-4 text-sm text-gray-900 text-right">2,979.10</td>
+                        <td class="px-6 py-4 text-sm text-gray-900 text-right">491.70</td>
+                        <td class="px-6 py-4 text-sm text-gray-900 text-right">4,159.88</td>
+                        <td class="px-6 py-4 text-sm text-red-500 text-right">-21.4</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="px-6 py-4 border-t border-gray-200 text-sm text-gray-500 text-center">
+                注：数据为累计值，增长率以2024年12月为基准计算
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- 页脚 -->
+<footer class="bg-dark text-white py-8 px-4">
+    <div class="container mx-auto">
+        <div class="flex flex-col md:flex-row justify-between items-center">
+            <div class="mb-4 md:mb-0">
+                <p class="text-gray-400 text-sm">© 2025 房地产数据统计分析平台</p>
+            </div>
+            <div class="flex space-x-6">
+                <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                    <<i class="fa fa-download"></</i> 导出数据
+                </a>
+                <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                    <<i class="fa fa-refresh"></</i> 刷新数据
+                </a>
+                <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                    <<i class="fa fa-question-circle"></</i> 帮助中心
+                </a>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<!-- 图表初始化脚本 -->
+<script>
+    // 投资趋势图
+    const trendCtx = document.getElementById('investmentTrendChart').getContext('2d');
+    const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月'];
+    const totalInvestment = [10719.74, 19904.17, 27729.57, 36233.84, 46657.56, 53579.77, 60309.19, 67705.71, 73562.7, 78590.9];
+    const residentialInvestment = [8055.71, 15132.8, 21178.53, 27730.96, 35770.41, 41207.65, 46381.75, 52045.76, 56594.55, 60432.46];
+
+    new Chart(trendCtx, {
+        type: 'line',
+        data: {
+            labels: months,
+            datasets: [
+                {
+                    label: '房地产投资累计值(亿元)',
+                    data: totalInvestment,
+                    borderColor: '#1E40AF',
+                    backgroundColor: 'rgba(30, 64, 175, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.3,
+                    fill: true
+                },
+                {
+                    label: '住宅投资累计值(亿元)',
+                    data: residentialInvestment,
+                    borderColor: '#22C55E',
+                    backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.3,
+                    fill: true
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    callbacks: {
+                        label: function(context) {
+                            return context.dataset.label + ': ' + context.raw.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return value.toLocaleString('zh-CN');
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // 投资结构占比图
+    const structureCtx = document.getElementById('investmentStructureChart').getContext('2d');
+    new Chart(structureCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['住宅投资', '商业营业用房', '办公楼', '土地购置费', '其他'],
+            datasets: [{
+                data: [60432.46, 5603.35, 2979.10, 30172.57, 9575.99],
+                backgroundColor: [
+                    '#22C55E',
+                    '#F59E0B',
+                    '#EF4444',
+                    '#1E40AF',
+                    '#8B5CF6'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'right',
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const value = context.raw;
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = Math.round((value / total) * 100);
+                            return `${context.label}: ${value.toLocaleString('zh-CN')} 亿元 (${percentage}%)`;
+                        }
+                    }
+                }
+            },
+            cutout: '60%'
+        }
+    });
+
+    // 增长率对比图
+    const growthCtx = document.getElementById('growthRateChart').getContext('2d');
+    new Chart(growthCtx, {
+        type: 'bar',
+        data: {
+            labels: ['总投资', '住宅投资', '商业用房', '办公楼', '土地购置', '计划总投资'],
+            datasets: [{
+                label: '累计增长率(%)',
+                data: [-15.9, -15.0, -12.5, -21.4, -13.0, -4.9],
+                backgroundColor: [
+                    'rgba(239, 68, 68, 0.7)',
+                    'rgba(239, 68, 68, 0.7)',
+                    'rgba(239, 68, 68, 0.7)',
+                    'rgba(239, 68, 68, 0.7)',
+                    'rgba(239, 68, 68, 0.7)',
+                    'rgba(239, 68, 68, 0.7)'
+                ],
+                borderColor: [
+                    'rgba(239, 68, 68, 1)',
+                    'rgba(239, 68, 68, 1)',
+                    'rgba(239, 68, 68, 1)',
+                    'rgba(239, 68, 68, 1)',
+                    'rgba(239, 68, 68, 1)',
+                    'rgba(239, 68, 68, 1)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return `增长率: ${context.raw}%`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: false,
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    },
+                    ticks: {
+                        callback: function(value) {
+                            return value + '%';
+                        }
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            }
+        }
+    });
+
+    // 页面加载动画
+    document.addEventListener('DOMContentLoaded', function() {
+        const cards = document.querySelectorAll('.card-hover');
+        cards.forEach((card, index) => {
+            setTimeout(() => {
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, 100 * index);
+        });
+    });
+</script>
+</body>
+</html>
